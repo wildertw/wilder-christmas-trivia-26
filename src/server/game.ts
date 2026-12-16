@@ -63,7 +63,7 @@ const ONLINE_WINDOW_MS = 30_000
 const cleanText = (max: number) =>
   z
     .string()
-    .transform((s) => s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim())
+    .transform((s) => s.replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim())
     .pipe(z.string().min(1).max(max))
 
 export const settingsSchema = z.object({

@@ -28,7 +28,9 @@ async function call(method, path, { body, host, player } = {}) {
   let data = null
   try {
     data = await res.json()
-  } catch {}
+  } catch {
+    /* non-JSON */
+  }
   return { status: res.status, data }
 }
 

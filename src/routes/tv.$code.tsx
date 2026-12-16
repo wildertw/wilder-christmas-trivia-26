@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
 import { Check, Maximize, PartyPopper, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/game/Avatar'
@@ -10,7 +9,7 @@ import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader } from '@/components/game/RoundHeader'
 import { Bulbs, DemoBanner, ShowTitle } from '@/components/game/ShowTitle'
-import { joinUrl, useRoomPoll } from '@/lib/api'
+import { useJoinUrl, useRoomPoll } from '@/lib/api'
 import { rankPlayers } from '@/lib/game-logic'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -24,8 +23,7 @@ function TvPage() {
   const { code: raw } = Route.useParams()
   const code = raw.toUpperCase()
   const { state, error, clockOffset } = useRoomPoll<GameState>(`/api/room/${code}/state`, {}, 1500)
-  const [url, setUrl] = useState(`/play/${code}`)
-  useEffect(() => setUrl(joinUrl(code)), [code])
+  const url = useJoinUrl(code)
 
   if (error?.status === 404) {
     return <Center><p className="font-display text-4xl text-primary">Room {code} not found</p></Center>

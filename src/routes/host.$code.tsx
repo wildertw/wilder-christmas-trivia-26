@@ -50,7 +50,7 @@ import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader, phaseLabel } from '@/components/game/RoundHeader'
 import { DemoBanner } from '@/components/game/ShowTitle'
-import { api, consumeHashParam, joinUrl, tokens, useRoomPoll } from '@/lib/api'
+import { api, consumeHashParam, joinUrl, tokens, useOrigin, useRoomPoll } from '@/lib/api'
 import { CATEGORIES, type Category } from '@/lib/game-logic'
 import type { BankQuestion, HostState } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -75,6 +75,8 @@ function HostPage() {
   useEffect(() => {
     const fromHash = consumeHashParam('host')
     if (fromHash) tokens.setHost(code, fromHash)
+    // One-time client-only read after hydration (localStorage + URL hash, see AGENTS.md).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(tokens.getHost(code))
     setReady(true)
   }, [code])
@@ -702,8 +704,7 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
 }
 
 function RoomTab({ code, token }: { code: string; token: string | null }) {
-  const [origin, setOrigin] = useState('')
-  useEffect(() => setOrigin(window.location.origin), [])
+  const origin = useOrigin()
   const url = origin ? joinUrl(code) : `/play/${code}`
   const recovery = `${origin}/host/${code}#host=${token ?? ''}`
   return (
@@ -794,8 +795,21 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
     }
   }, [code, token])
   useEffect(() => {
-    load()
-  }, [load])
+    let stale = false
+    api<BankQuestion[]>(`/api/room/${code}/bank`, { hostToken: token }).then(
+      (rows) => {
+        if (stale) return
+        setItems(rows)
+        setErr(null)
+      },
+      (e) => {
+        if (!stale) setErr((e as Error).message)
+      },
+    )
+    return () => {
+      stale = true
+    }
+  }, [code, token])
 
   const grouped = useMemo(() => {
     const m = new Map<Category, BankQuestion[]>()

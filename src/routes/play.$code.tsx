@@ -31,6 +31,8 @@ function PlayPage() {
   useEffect(() => {
     const rejoin = consumeHashParam('rejoin')
     if (rejoin) tokens.setPlayer(code, rejoin)
+    // One-time client-only read after hydration (localStorage + URL hash, see AGENTS.md).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(tokens.getPlayer(code))
     setReady(true)
   }, [code])
@@ -44,6 +46,8 @@ function PlayPage() {
   useEffect(() => {
     if (state?.tokenRejected && token) {
       tokens.setPlayer(code, null)
+      // Stop sending a token the server rejected; it can only be cleared after a poll.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setToken(null)
     }
   }, [state, token, code])

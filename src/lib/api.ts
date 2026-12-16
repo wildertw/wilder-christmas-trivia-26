@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { GameState, HostState } from './types'
 
 export class ApiError extends Error {
@@ -89,7 +89,9 @@ export function useRoomPoll<T extends GameState | HostState>(
   const [error, setError] = useState<ApiError | null>(null)
   const [clockOffset, setClockOffset] = useState(0)
   const authRef = useRef(auth)
-  authRef.current = auth
+  useEffect(() => {
+    authRef.current = auth
+  })
 
   const refresh = useCallback(async () => {
     if (!path) return
@@ -150,4 +152,16 @@ export function useCountdown(
 export function joinUrl(code: string) {
   if (typeof window === 'undefined') return `/play/${code}`
   return `${window.location.origin}/play/${code}`
+}
+
+const noSubscribe = () => () => {}
+
+/** The site origin in the browser, '' during SSR (no hydration mismatch, no effect). */
+export function useOrigin(): string {
+  return useSyncExternalStore(noSubscribe, () => window.location.origin, () => '')
+}
+
+/** Full join URL in the browser; a relative path during SSR. */
+export function useJoinUrl(code: string): string {
+  return useSyncExternalStore(noSubscribe, () => joinUrl(code), () => `/play/${code}`)
 }
