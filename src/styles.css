@@ -12,8 +12,7 @@ body {
 }
 
 code {
-  font-family:
-    source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
 }
 
 :root {
@@ -158,11 +157,18 @@ code {
 }
 
 .bulbs {
-  --bulb: radial-gradient(circle, oklch(0.97 0.1 95) 0 3px, oklch(0.84 0.15 86 / 0.7) 4px, transparent 6px);
+  --bulb: radial-gradient(
+    circle,
+    oklch(0.97 0.1 95) 0 3px,
+    oklch(0.84 0.15 86 / 0.7) 4px,
+    transparent 6px
+  );
   background-image: var(--bulb), var(--bulb);
   background-size: 22px 14px;
   background-repeat: repeat-x;
-  background-position: 0 0, 11px 0;
+  background-position:
+    0 0,
+    11px 0;
   height: 14px;
   animation: chase 1.2s steps(2) infinite;
 }
@@ -170,7 +176,9 @@ code {
 @keyframes chase {
   50% {
     opacity: 0.55;
-    background-position: 11px 0, 0 0;
+    background-position:
+      11px 0,
+      0 0;
   }
 }
 

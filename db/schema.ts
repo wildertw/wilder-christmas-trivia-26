@@ -18,7 +18,9 @@ export const rooms = pgTable('rooms', {
   status: text().notNull().default('lobby'), // lobby | playing | finished
   bluffSeconds: integer('bluff_seconds').notNull().default(60),
   voteSeconds: integer('vote_seconds').notNull().default(30),
-  plan: jsonb('question_plan').$type<import('../src/lib/types').QuestionPlan>().notNull()
+  plan: jsonb('question_plan')
+    .$type<import('../src/lib/types').QuestionPlan>()
+    .notNull()
     .default({ mode: 'random', queue: [], favorites: [], next: null, revision: 0 }),
   totalRounds: integer('total_rounds').notNull().default(15),
   currentRound: integer('current_round').notNull().default(0),
@@ -88,7 +90,7 @@ export const rounds = pgTable(
     answer: text().notNull(),
     sourceNote: text('source_note').notNull().default(''),
     multiplier: integer().notNull().default(1),
-    phase: text().notNull().default('bluff'), // bluff | review | vote | reveal
+    phase: text().notNull().default('bluff'), // bluff | review | read | vote | reveal
     phaseEndsAt: timestamp('phase_ends_at', { withTimezone: true }),
     pausedRemainingMs: integer('paused_remaining_ms'),
     scoredAt: timestamp('scored_at', { withTimezone: true }),

@@ -74,7 +74,12 @@ export function PlayerChip({
   className?: string
 }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-full bg-black/25 py-0.5 pl-0.5 pr-2.5', className)}>
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full bg-black/25 py-0.5 pl-0.5 pr-2.5',
+        className,
+      )}
+    >
       <Avatar profile={profile} name={name} size="xs" />
       <span className="font-medium">{name}</span>
     </span>

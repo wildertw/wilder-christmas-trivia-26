@@ -4,9 +4,10 @@ A retro, red-green-and-gold Christmas game show for the Wilder family. The host 
 laptop, a separate TV display shows the action, and everyone plays from their phones. Players don't need
 accounts.
 
-Each round shows a weird word, a peculiar person, a bizarre movie, a strange set of initials or a piece of
-ridiculous history. Players either write the real answer or make up a bluff good enough to fool everyone.
-Then they vote on a shuffled ballot of the real answer plus all the bluffs.
+Each round shows a weird word, a peculiar person, a bizarre movie, a strange set of initials, a piece of
+ridiculous history, a Christmas oddity or a mystery movie poster. Players either write the real answer or
+make up a bluff good enough to fool everyone. Then they vote on a shuffled ballot of the real answer plus
+all the bluffs.
 
 ## How to play
 
@@ -15,20 +16,26 @@ Then they vote on a shuffled ballot of the real answer plus all the bluffs.
    **host recovery link** (Room & links tab) somewhere private.
 2. **TV:** choose **Open TV display** and put that window on the TV. It shows the QR code and the room
    code.
-3. **Players:** scan the QR code (or go to the site and type the code) and enter a name. Each phone
+3. **Players:** scan the QR code (or go to the site and type the code), then tap their family portrait.
+   Anyone else joins as a guest by typing a name. Each phone
    remembers its player, so a locked screen or a reload reconnects them. On a new phone the host can
    make a **rejoin link** from the Players list.
-4. The host starts the show. Each round goes **answer → host review → vote → reveal**. The host can pause
-   the timer, add 15 seconds, or move on early at any point.
+4. The host starts the show. Each round goes **answer → host review → read answers → vote → reveal**.
+   - **Answer** and **vote** are timed.
+   - In **host review** the host approves answers that mean the same as the real one.
+   - In **read answers** the ballot is locked and shuffled, and the host reads every lettered answer
+     aloud. Voting only opens when the host presses **Start voting**, and then the full vote timer runs.
+
+   The host can pause a timer, add 15 seconds, or move on early at any point.
 
 ### Scoring
 
-| Event | Points |
-| --- | --- |
-| Your answer is correct (exact match, or the host approves it as equivalent). You skip voting. | 3 |
-| You vote for the real answer | 2 |
-| Each player who votes for your bluff | 1 |
-| Final round | everything ×2 |
+| Event                                                                                         | Points        |
+| --------------------------------------------------------------------------------------------- | ------------- |
+| Your answer is correct (exact match, or the host approves it as equivalent). You skip voting. | 3             |
+| You vote for the real answer                                                                  | 2             |
+| Each player who votes for your bluff                                                          | 1             |
+| Final round                                                                                   | everything ×2 |
 
 You can't vote for your own answer. Identical bluffs are merged into one ballot entry, and every author
 gets the points. Each player gets one vote per round. Points are written to a ledger with one row per
@@ -36,10 +43,32 @@ player, round and reason, so a round can't be scored twice.
 
 ### Question bank
 
-Every room starts with 15 seeded questions, three per category, each with a source note. They are all
-marked **Needs checking** until the host verifies them in the **Question bank** tab. The host can add,
-edit, delete and verify questions. The bank is only visible with the host key. The TV and the phones
-only see a prompt, and they see its answer only after the reveal.
+Every room starts with 94 checked questions across seven categories, each with a source link:
+
+| Category              | Questions |
+| --------------------- | --------- |
+| Peculiar People       | 19        |
+| Christmas Oddities    | 18        |
+| Weird Words           | 17        |
+| Ridiculous History    | 16        |
+| Bizarre Movies        | 15        |
+| Strange Initials      | 6         |
+| Mystery Movie Posters | 3         |
+
+A game is 15 rounds by default. In the **Question bank** tab the host can add, edit, delete, verify and
+star questions, and choose how questions are picked:
+
+- **Random:** each round draws an unused question, rotating through the seven categories.
+- **Host Selected:** the host picks and orders up to 30 questions. The list sets the number of rounds.
+- **Host’s Choice:** the host picks each next question after the previous reveal.
+
+The bank is only visible with the host key. The TV and the phones only see a prompt, and they see its
+answer only after the reveal.
+
+**Mystery Movie Posters:** players see a repainted poster with no title. They write both the movie title
+and its basic storyline. An answer only matches automatically when both match (alternate titles count, and
+the year is optional). The host can approve close paraphrases during review. The original poster appears
+at the reveal.
 
 ### Demo mode
 
@@ -64,16 +93,29 @@ env -u NETLIFY_DB_URL netlify db migrations apply   # first run: create the tabl
 
 Then open http://localhost:8889.
 
+Without the Netlify CLI you can use any Postgres 16. Apply each `migration.sql` under
+`netlify/database/migrations/` in order, then run:
+
+```bash
+NETLIFY_DEV=1 NETLIFY_DB_DRIVER=server NETLIFY_DB_URL=postgres://user@localhost:5432/wilder pnpm dev
+```
+
+`NETLIFY_DEV=1` stops the Netlify Vite plugin from replacing `NETLIFY_DB_URL` with its own emulated
+database.
+
 ### Tests
 
 ```bash
 pnpm test                                    # unit tests for the scoring and ballot rules
+pnpm lint && pnpm typecheck && pnpm format:check
 node scripts/smoke-test.mjs http://localhost:8889   # multi-device end-to-end game against a running site
+node scripts/question-modes.mjs http://localhost:8889   # Random, Host Selected and Host's Choice
 ```
 
 The smoke test simulates a host, a TV and four phones. It covers auth, validation, approvals, voting
-rules, exact scores, the double-points final, timers and concurrent requests. Point it at a deployed URL
-to test production. Each run creates two small test rooms.
+rules, exact scores, the double-points final, timers, concurrent requests, removing a player mid-vote,
+and ballot fairness over 60 rounds. Point it at a deployed URL to test production. Each run creates five
+small test rooms and takes about a minute.
 
 ### Database changes
 

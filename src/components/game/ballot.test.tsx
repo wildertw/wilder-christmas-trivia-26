@@ -34,14 +34,40 @@ describe('RevealBoard', () => {
         correctTags: [],
         awards: [],
         options: [
-          { id: 'x1', text: 'A reindeer dentist', isTruth: false, authors: ['Dad'], voters: [], authorTags: [{ id: 'd', name: 'Dad', profile: null }], voterTags: [] },
-          { id: 'x2', text: 'The real thing', isTruth: true, authors: [], voters: ['Mom'], authorTags: [], voterTags: [{ id: 'm', name: 'Mom', profile: null }] },
-          { id: 'x3', text: 'A sleigh bell polisher', isTruth: false, authors: ['Sue'], voters: [], authorTags: [{ id: 's', name: 'Sue', profile: null }], voterTags: [] },
+          {
+            id: 'x1',
+            text: 'A reindeer dentist',
+            isTruth: false,
+            authors: ['Dad'],
+            voters: [],
+            authorTags: [{ id: 'd', name: 'Dad', profile: null }],
+            voterTags: [],
+          },
+          {
+            id: 'x2',
+            text: 'The real thing',
+            isTruth: true,
+            authors: [],
+            voters: ['Mom'],
+            authorTags: [],
+            voterTags: [{ id: 'm', name: 'Mom', profile: null }],
+          },
+          {
+            id: 'x3',
+            text: 'A sleigh bell polisher',
+            isTruth: false,
+            authors: ['Sue'],
+            voters: [],
+            authorTags: [{ id: 's', name: 'Sue', profile: null }],
+            voterTags: [],
+          },
         ],
       },
     } as unknown as PublicRound
     const { container } = render(<RevealBoard round={round} />)
-    const rows = [...container.querySelectorAll('ul > li')].map((li) => li.querySelector('p')?.textContent)
+    const rows = [...container.querySelectorAll('ul > li')].map(
+      (li) => li.querySelector('p')?.textContent,
+    )
     expect(rows).toEqual(['AA reindeer dentist', 'BThe real thing', 'CA sleigh bell polisher'])
   })
 })

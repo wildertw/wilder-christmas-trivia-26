@@ -31,13 +31,7 @@ import {
   type Phase,
   type ProfileKey,
 } from '@/lib/game-logic'
-import type {
-  BankQuestion,
-  GameState,
-  HostState,
-  PublicRound,
-  RoundAward,
-} from '@/lib/types'
+import type { BankQuestion, GameState, HostState, PublicRound, RoundAward } from '@/lib/types'
 import { DEMO_BLUFFS, MOVIE_BLUFFS, matchesMovie, POSTERS, SEED_QUESTIONS } from './seed'
 import {
   HttpError,
@@ -63,7 +57,12 @@ const ONLINE_WINDOW_MS = 30_000
 const cleanText = (max: number) =>
   z
     .string()
-    .transform((s) => s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim())
+    .transform((s) =>
+      s
+        .replace(/\p{Cc}/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
     .pipe(z.string().min(1).max(max))
 
 export const settingsSchema = z.object({
@@ -86,15 +85,20 @@ export const joinSchema = z.union([
 export const submitSchema = z.object({ text: cleanText(140), title: cleanText(60).optional() })
 export const voteSchema = z.object({ optionId: z.string().min(4).max(40) })
 
-export const bankItemSchema = z.object({
-  category: z.enum(CATEGORIES),
-  prompt: cleanText(200),
-  answer: cleanText(200),
-  sourceNote: z.string().max(600).optional().default(''),
-  verified: z.boolean().optional().default(false),
-}).refine(item => item.category !== 'Mystery Movie Posters' ||
-  POSTERS.some(movie => movie.prompt === item.prompt && movie.answer === item.answer),
-  'Choose an existing poster question with its original title and storyline.')
+export const bankItemSchema = z
+  .object({
+    category: z.enum(CATEGORIES),
+    prompt: cleanText(200),
+    answer: cleanText(200),
+    sourceNote: z.string().max(600).optional().default(''),
+    verified: z.boolean().optional().default(false),
+  })
+  .refine(
+    (item) =>
+      item.category !== 'Mystery Movie Posters' ||
+      POSTERS.some((movie) => movie.prompt === item.prompt && movie.answer === item.answer),
+    'Choose an existing poster question with its original title and storyline.',
+  )
 
 export const hostActionSchema = z.discriminatedUnion('action', [
   z.object({
@@ -189,7 +193,10 @@ function tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
   const run = () => db.transaction((t) => fn(t as unknown as Q))
   if (!import.meta.env.DEV) return run()
   const result = devQueue.then(run)
-  devQueue = result.then(() => undefined, () => undefined)
+  devQueue = result.then(
+    () => undefined,
+    () => undefined,
+  )
   return result
 }
 
@@ -260,7 +267,11 @@ async function insertDemoBots(q: Q, room: Room) {
 
 function isUniqueViolation(err: unknown): boolean {
   const e = err as { code?: string; cause?: { code?: string }; message?: string }
-  return e?.code === '23505' || e?.cause?.code === '23505' || /unique|duplicate/i.test(String(e?.message))
+  return (
+    e?.code === '23505' ||
+    e?.cause?.code === '23505' ||
+    /unique|duplicate/i.test(String(e?.message))
+  )
 }
 
 export async function joinRoom(code: string, rawBody: unknown, existingToken: string | null) {
@@ -273,7 +284,10 @@ export async function joinRoom(code: string, rawBody: unknown, existingToken: st
     // Two phones racing for the same profile: the room lock serializes them, and the unique
     // key on (room_id, profile_key) is the last line of defence.
     if (!(err instanceof HttpError) && isUniqueViolation(err)) {
-      throw new HttpError(409, profile ? `${profile} was just claimed on another phone.` : 'That name is already playing.')
+      throw new HttpError(
+        409,
+        profile ? `${profile} was just claimed on another phone.` : 'That name is already playing.',
+      )
     }
     throw err
   }
@@ -368,9 +382,16 @@ async function startRound(q: Q, room: Room, roundNumber: number) {
   const usedIds = new Set(used.map((u) => u.qid).filter((x): x is string => !!x))
   const { plan } = room
   const wanted = plan.mode === 'selected' ? plan.queue[roundNumber - 1] : plan.next
-  const next = roundNumber > room.totalRounds ? null
-    : plan.mode === 'random' ? pickNextQuestion(shuffle(bank, cryptoRandomInt).map((item, sortOrder) => ({...item, sortOrder})), usedIds, roundNumber)
-    : bank.find(item => item.id === wanted && !usedIds.has(item.id))
+  const next =
+    roundNumber > room.totalRounds
+      ? null
+      : plan.mode === 'random'
+        ? pickNextQuestion(
+            shuffle(bank, cryptoRandomInt).map((item, sortOrder) => ({ ...item, sortOrder })),
+            usedIds,
+            roundNumber,
+          )
+        : bank.find((item) => item.id === wanted && !usedIds.has(item.id))
   if (!next && roundNumber <= room.totalRounds && plan.mode !== 'random') {
     throw new HttpError(409, 'Choose an unused question in the Question bank first.')
   }
@@ -384,8 +405,13 @@ async function startRound(q: Q, room: Room, roundNumber: number) {
   // Claim the round number first: a duplicate/concurrent request becomes a no-op.
   const claimed = await q
     .update(rooms)
-    .set({ status: 'playing', currentRound: roundNumber, updatedAt: new Date(),
-      ...(plan.mode === 'choice' ? { plan: { ...plan, next: null, revision: plan.revision + 1 } } : {}),
+    .set({
+      status: 'playing',
+      currentRound: roundNumber,
+      updatedAt: new Date(),
+      ...(plan.mode === 'choice'
+        ? { plan: { ...plan, next: null, revision: plan.revision + 1 } }
+        : {}),
     })
     .where(
       and(
@@ -419,7 +445,10 @@ async function startRound(q: Q, room: Room, roundNumber: number) {
       .select()
       .from(players)
       .where(and(eq(players.roomId, room.id), eq(players.isBot, true)))
-    const picks = shuffle(round.category === 'Mystery Movie Posters' ? MOVIE_BLUFFS : DEMO_BLUFFS, cryptoRandomInt)
+    const picks = shuffle(
+      round.category === 'Mystery Movie Posters' ? MOVIE_BLUFFS : DEMO_BLUFFS,
+      cryptoRandomInt,
+    )
     if (bots.length) {
       await q
         .insert(submissions)
@@ -529,12 +558,19 @@ async function toReveal(q: Q, room: Room, round: Round) {
   const subs = await q.select().from(submissions).where(eq(submissions.roundId, round.id))
   const opts = await q.select().from(ballotOptions).where(eq(ballotOptions.roundId, round.id))
   const vs = await q.select().from(votes).where(eq(votes.roundId, round.id))
+  // A removed player can still be listed in a ballot option's author_ids. Skip their awards,
+  // or the score_events foreign key fails and the round can never be revealed.
+  const present = new Set(
+    (await q.select({ id: players.id }).from(players).where(eq(players.roomId, room.id))).map(
+      (p) => p.id,
+    ),
+  )
   const awards = computeRoundScores({
     correctPlayerIds: subs.filter((s) => s.isCorrect).map((s) => s.playerId),
     options: opts,
     votes: vs,
     multiplier: round.multiplier,
-  })
+  }).filter((a) => present.has(a.playerId))
   if (awards.length) {
     await q
       .insert(scoreEvents)
@@ -567,10 +603,7 @@ async function maybeFinishBluffing(q: Q, room: Room, round: Round) {
 
 async function maybeFinishVoting(q: Q, room: Room, round: Round) {
   if (round.phase !== 'vote') return
-  const all = await q
-    .select({ id: players.id })
-    .from(players)
-    .where(eq(players.roomId, room.id))
+  const all = await q.select({ id: players.id }).from(players).where(eq(players.roomId, room.id))
   const correct = await q
     .select({ pid: submissions.playerId })
     .from(submissions)
@@ -620,7 +653,13 @@ export async function submitAnswer(code: string, token: string | null, body: unk
       throw new HttpError(409, 'Time’s up — answers are closed.')
     }
     const movie = round.category === 'Mystery Movie Posters'
-    if (movie && (!input.title || input.title.includes(' — ') || !normalizeAnswer(input.title) || !normalizeAnswer(input.text))) {
+    if (
+      movie &&
+      (!input.title ||
+        input.title.includes(' — ') ||
+        !normalizeAnswer(input.title) ||
+        !normalizeAnswer(input.text))
+    ) {
       throw new HttpError(400, 'Enter both a movie title and a storyline.')
     }
     const text = movie ? `${input.title} — ${input.text}` : input.text
@@ -706,21 +745,36 @@ export async function hostAction(code: string, token: string | null, body: unkno
     switch (action.action) {
       case 'plan': {
         const { mode, queue, favorites, next, revision } = action
-        if (revision !== room.plan.revision) throw new HttpError(409, 'Choices changed. Refresh and try again.')
-        if (room.status !== 'lobby' && (mode !== room.plan.mode || queue.join() !== room.plan.queue.join())) {
+        if (revision !== room.plan.revision)
+          throw new HttpError(409, 'Choices changed. Refresh and try again.')
+        if (
+          room.status !== 'lobby' &&
+          (mode !== room.plan.mode || queue.join() !== room.plan.queue.join())
+        ) {
           throw new HttpError(409, 'Set the mode and order in the lobby.')
         }
         if (new Set(queue).size !== queue.length || new Set(favorites).size !== favorites.length)
           throw new HttpError(400, 'Remove duplicate questions.')
-        const ids = new Set((await q.select({id: bankQuestions.id}).from(bankQuestions)
-          .where(eq(bankQuestions.roomId, room.id))).map(row => row.id))
-        if ([...queue, ...favorites, ...(next ? [next] : [])].some(id => !ids.has(id)))
+        const ids = new Set(
+          (
+            await q
+              .select({ id: bankQuestions.id })
+              .from(bankQuestions)
+              .where(eq(bankQuestions.roomId, room.id))
+          ).map((row) => row.id),
+        )
+        if ([...queue, ...favorites, ...(next ? [next] : [])].some((id) => !ids.has(id)))
           throw new HttpError(409, 'Question unavailable. Refresh the bank.')
         if (next) {
-          const used = await q.select({id: rounds.questionId}).from(rounds).where(eq(rounds.roomId, room.id))
-          if (mode !== 'choice' || used.some(row => row.id === next)) throw new HttpError(409, 'Choose an unused question.')
+          const used = await q
+            .select({ id: rounds.questionId })
+            .from(rounds)
+            .where(eq(rounds.roomId, room.id))
+          if (mode !== 'choice' || used.some((row) => row.id === next))
+            throw new HttpError(409, 'Choose an unused question.')
         }
-        const previousTotal = room.plan.mode === 'selected' ? room.plan.previousTotal ?? 15 : room.totalRounds
+        const previousTotal =
+          room.plan.mode === 'selected' ? (room.plan.previousTotal ?? 15) : room.totalRounds
         await touchRoom(q, room, {
           plan: { mode, queue, favorites, next, revision: revision + 1, previousTotal },
           totalRounds: mode === 'selected' ? queue.length || previousTotal : previousTotal,
@@ -746,7 +800,8 @@ export async function hostAction(code: string, token: string | null, body: unkno
         if (room.status !== 'playing' || !round) throw new HttpError(409, 'Nothing to advance.')
         const phase = round.phase as Phase
         // A stale click (different round or phase) is a harmless no-op, never a skipped phase.
-        if (action.round != null && action.round !== round.roundNumber) return { ok: true, noop: true }
+        if (action.round != null && action.round !== round.roundNumber)
+          return { ok: true, noop: true }
         if (action.action === 'advance' && action.from && action.from !== phase) {
           return { ok: true, noop: true }
         }
@@ -812,7 +867,10 @@ export async function hostAction(code: string, token: string | null, body: unkno
       }
       case 'setCorrect': {
         if (!round || (round.phase !== 'review' && round.phase !== 'bluff')) {
-          throw new HttpError(409, 'The ballot is locked — answers can only be approved before that.')
+          throw new HttpError(
+            409,
+            'The ballot is locked — answers can only be approved before that.',
+          )
         }
         const [sub] = await q
           .select()
@@ -830,7 +888,11 @@ export async function hostAction(code: string, token: string | null, body: unkno
       }
       case 'settings': {
         const s = action.settings
-        if (s.totalRounds != null && room.plan.mode === 'selected' && s.totalRounds !== room.totalRounds)
+        if (
+          s.totalRounds != null &&
+          room.plan.mode === 'selected' &&
+          s.totalRounds !== room.totalRounds
+        )
           throw new HttpError(409, 'The selected questions set the round count.')
         if (s.totalRounds != null && room.status !== 'lobby') {
           throw new HttpError(409, 'Round count can only change before the game starts.')
@@ -881,7 +943,11 @@ export async function hostAction(code: string, token: string | null, body: unkno
       case 'playAgain': {
         await q.delete(rounds).where(eq(rounds.roomId, room.id))
         await q.update(players).set({ score: 0 }).where(eq(players.roomId, room.id))
-        await touchRoom(q, room, { status: 'lobby', currentRound: 0, plan: { ...room.plan, next: null, revision: room.plan.revision + 1 } })
+        await touchRoom(q, room, {
+          status: 'lobby',
+          currentRound: 0,
+          plan: { ...room.plan, next: null, revision: room.plan.revision + 1 },
+        })
         return { ok: true }
       }
     }
@@ -942,7 +1008,10 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
           reasons: [],
         }
         a.points += e.points
-        a.reasons.push({ reason: e.reason as RoundAward['reasons'][number]['reason'], points: e.points })
+        a.reasons.push({
+          reason: e.reason as RoundAward['reasons'][number]['reason'],
+          points: e.points,
+        })
         byPlayer.set(e.playerId, a)
       }
       // Authorship is only ever attached here, after the round is revealed.
@@ -972,17 +1041,19 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
       }
     }
 
-    const poster = round.category === 'Mystery Movie Posters'
-      ? POSTERS.find(movie => movie.prompt === round.prompt)
-      : undefined
+    const poster =
+      round.category === 'Mystery Movie Posters'
+        ? POSTERS.find((movie) => movie.prompt === round.prompt)
+        : undefined
     pubRound = {
       number: round.roundNumber,
       category: round.category as Category,
       prompt: poster && !reveal ? 'Mystery Movie' : round.prompt,
       poster: reveal ? poster?.original : poster?.clue,
-      question: round.prompt.endsWith('?') || (poster && reveal)
-        ? ''
-        : CATEGORY_PROMPT[round.category as Category] ?? 'What is it?',
+      question:
+        round.prompt.endsWith('?') || (poster && reveal)
+          ? ''
+          : (CATEGORY_PROMPT[round.category as Category] ?? 'What is it?'),
       multiplier: round.multiplier,
       isFinal: round.roundNumber === room.totalRounds,
       phase,
@@ -1069,7 +1140,11 @@ export async function getHostState(code: string, token: string | null): Promise<
   const base = await buildState(db, room, null)
   const round = await currentRound(db, room)
   const bank = await db
-    .select({ id: bankQuestions.id, verified: bankQuestions.verified, prompt: bankQuestions.prompt })
+    .select({
+      id: bankQuestions.id,
+      verified: bankQuestions.verified,
+      prompt: bankQuestions.prompt,
+    })
     .from(bankQuestions)
     .where(eq(bankQuestions.roomId, room.id))
   let subs: HostState['host']['submissions'] = []
@@ -1088,7 +1163,10 @@ export async function getHostState(code: string, token: string | null): Promise<
       .innerJoin(players, eq(players.id, submissions.playerId))
       .where(eq(submissions.roundId, round.id))
       .orderBy(asc(submissions.createdAt))
-    subs = rows.map((r) => ({ ...r, playerProfile: (r.playerProfile as ProfileKey | null) ?? null }))
+    subs = rows.map((r) => ({
+      ...r,
+      playerProfile: (r.playerProfile as ProfileKey | null) ?? null,
+    }))
   }
   // Host-only answer key for the locked ballot. The host UI keeps it hidden unless asked.
   let ballotKey: HostState['host']['ballotKey'] = null
@@ -1128,7 +1206,12 @@ export async function getHostState(code: string, token: string | null): Promise<
       submissions: subs,
       ballotKey,
       plan: room.plan,
-      nextPrompt: bank.find(b => b.id === (room.plan.mode === 'selected' ? room.plan.queue[room.currentRound] : room.plan.next))?.prompt ?? null,
+      nextPrompt:
+        bank.find(
+          (b) =>
+            b.id ===
+            (room.plan.mode === 'selected' ? room.plan.queue[room.currentRound] : room.plan.next),
+        )?.prompt ?? null,
       bankCount: bank.length,
       unverifiedCount: bank.filter((b) => !b.verified).length,
     },
@@ -1204,13 +1287,23 @@ export async function updateBankItem(
 
 export async function deleteBankItem(code: string, token: string | null, id: string) {
   const qid = parse(z.uuid(), id)
-  return tx(async q => {
+  return tx(async (q) => {
     const room = await findRoom(q, code, true)
     requireHost(room, token)
     const plan = room.plan
-    if (plan.queue.includes(qid) || plan.next === qid) throw new HttpError(409, 'Remove this question from the lineup first.')
-    await q.delete(bankQuestions).where(and(eq(bankQuestions.id, qid), eq(bankQuestions.roomId, room.id)))
-    if (plan.favorites.includes(qid)) await touchRoom(q, room, {plan: {...plan, favorites: plan.favorites.filter(id => id !== qid), revision: plan.revision + 1}})
+    if (plan.queue.includes(qid) || plan.next === qid)
+      throw new HttpError(409, 'Remove this question from the lineup first.')
+    await q
+      .delete(bankQuestions)
+      .where(and(eq(bankQuestions.id, qid), eq(bankQuestions.roomId, room.id)))
+    if (plan.favorites.includes(qid))
+      await touchRoom(q, room, {
+        plan: {
+          ...plan,
+          favorites: plan.favorites.filter((id) => id !== qid),
+          revision: plan.revision + 1,
+        },
+      })
     return { ok: true }
   })
 }

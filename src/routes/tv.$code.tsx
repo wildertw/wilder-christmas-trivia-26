@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
 import { Check, Maximize, PartyPopper, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/game/Avatar'
@@ -10,7 +9,7 @@ import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader } from '@/components/game/RoundHeader'
 import { Bulbs, DemoBanner, ShowTitle } from '@/components/game/ShowTitle'
-import { joinUrl, useRoomPoll } from '@/lib/api'
+import { useJoinUrl, useRoomPoll } from '@/lib/api'
 import { rankPlayers } from '@/lib/game-logic'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -24,14 +23,21 @@ function TvPage() {
   const { code: raw } = Route.useParams()
   const code = raw.toUpperCase()
   const { state, error, clockOffset } = useRoomPoll<GameState>(`/api/room/${code}/state`, {}, 1500)
-  const [url, setUrl] = useState(`/play/${code}`)
-  useEffect(() => setUrl(joinUrl(code)), [code])
+  const url = useJoinUrl(code)
 
   if (error?.status === 404) {
-    return <Center><p className="font-display text-4xl text-primary">Room {code} not found</p></Center>
+    return (
+      <Center>
+        <p className="font-display text-4xl text-primary">Room {code} not found</p>
+      </Center>
+    )
   }
   if (!state) {
-    return <Center><ShowTitle size="lg" className="animate-pulse motion-reduce:animate-none" /></Center>
+    return (
+      <Center>
+        <ShowTitle size="lg" className="animate-pulse motion-reduce:animate-none" />
+      </Center>
+    )
   }
 
   const { room, round } = state
@@ -75,7 +81,9 @@ function TvPage() {
               {round.phase === 'read' && (
                 <div className="space-y-4">
                   <div className="marquee p-5 text-center">
-                    <p className="font-display text-3xl md:text-4xl text-primary">Read the answers</p>
+                    <p className="font-display text-3xl md:text-4xl text-primary">
+                      Read the answers
+                    </p>
                     <p className="text-xl text-muted-foreground mt-1">
                       Listen closely — voting opens when the host says go.
                     </p>
@@ -85,7 +93,9 @@ function TvPage() {
               )}
               {round.phase === 'vote' && (
                 <div className="space-y-4">
-                  <p className="text-center text-2xl">Which one is the truth? Vote on your phone!</p>
+                  <p className="text-center text-2xl">
+                    Which one is the truth? Vote on your phone!
+                  </p>
                   <BallotBoard ballot={round.ballot ?? []} large />
                   <p className="text-center text-xl text-muted-foreground">
                     {round.votedPlayerIds.length} of {round.eligibleVoterCount ?? '?'} votes in
@@ -101,7 +111,9 @@ function TvPage() {
             <QrCode value={url} size={120} label={`QR code to join room ${room.code}`} />
             <div>
               <p className="text-sm text-muted-foreground">Join at</p>
-              <p className="text-sm break-all">{url.replace(/^https?:\/\//, '').replace(/\/play\/.*/, '')}</p>
+              <p className="text-sm break-all">
+                {url.replace(/^https?:\/\//, '').replace(/\/play\/.*/, '')}
+              </p>
               <p className="font-display text-4xl text-primary tracking-widest">{room.code}</p>
             </div>
           </div>
@@ -136,7 +148,8 @@ function Lobby({ state, url }: { state: GameState; url: string }) {
       <div className="space-y-6">
         <ShowTitle size="lg" />
         <p className="text-center text-2xl text-muted-foreground">
-          {state.room.totalRounds} rounds · {state.room.bluffSeconds}s to bluff · {state.room.voteSeconds}s to vote
+          {state.room.totalRounds} rounds · {state.room.bluffSeconds}s to bluff ·{' '}
+          {state.room.voteSeconds}s to vote
         </p>
         <ul className="flex flex-wrap justify-center gap-3" aria-label="Players who joined">
           {state.players.map((p) => (
@@ -181,7 +194,9 @@ function WhoIsDone({
             key={p.id}
             className={cn(
               'inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-5 text-xl font-semibold border-2',
-              done.has(p.id) ? 'bg-accent text-accent-foreground border-accent' : 'border-border opacity-70',
+              done.has(p.id)
+                ? 'bg-accent text-accent-foreground border-accent'
+                : 'border-border opacity-70',
             )}
           >
             <Avatar profile={p.profile} name={p.name} size="md" />
@@ -208,7 +223,13 @@ function Finale({ state }: { state: GameState }) {
         {winners.some((w) => w.profile) && (
           <div className="mt-4 flex justify-center gap-4">
             {winners.map((w) => (
-              <Avatar key={w.id} profile={w.profile} name={w.name} size="xl" className="size-32 ring-4" />
+              <Avatar
+                key={w.id}
+                profile={w.profile}
+                name={w.name}
+                size="xl"
+                className="size-32 ring-4"
+              />
             ))}
           </div>
         )}
@@ -226,7 +247,11 @@ function Finale({ state }: { state: GameState }) {
             <div
               className={cn(
                 'mt-2 w-28 rounded-t-lg bg-secondary font-display text-4xl grid place-items-center',
-                p.place === 1 ? 'h-36 bg-primary text-primary-foreground' : p.place === 2 ? 'h-28' : 'h-20',
+                p.place === 1
+                  ? 'h-36 bg-primary text-primary-foreground'
+                  : p.place === 2
+                    ? 'h-28'
+                    : 'h-20',
               )}
             >
               {p.place}

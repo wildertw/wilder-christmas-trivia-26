@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 
-export function QrCode({ value, size = 220, label }: { value: string; size?: number; label: string }) {
+export function QrCode({
+  value,
+  size = 220,
+  label,
+}: {
+  value: string
+  size?: number
+  label: string
+}) {
   const [svg, setSvg] = useState<string | null>(null)
   useEffect(() => {
     let alive = true

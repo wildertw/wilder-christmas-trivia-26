@@ -31,6 +31,8 @@ function PlayPage() {
   useEffect(() => {
     const rejoin = consumeHashParam('rejoin')
     if (rejoin) tokens.setPlayer(code, rejoin)
+    // One-time client-only read after hydration (localStorage + URL hash, see AGENTS.md).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(tokens.getPlayer(code))
     setReady(true)
   }, [code])
@@ -44,6 +46,8 @@ function PlayPage() {
   useEffect(() => {
     if (state?.tokenRejected && token) {
       tokens.setPlayer(code, null)
+      // Stop sending a token the server rejected; it can only be cleared after a poll.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setToken(null)
     }
   }, [state, token, code])
@@ -65,7 +69,10 @@ function PlayPage() {
   if (!state) {
     return (
       <Shell>
-        <div className="card-panel p-6 space-y-3 animate-pulse motion-reduce:animate-none" aria-busy>
+        <div
+          className="card-panel p-6 space-y-3 animate-pulse motion-reduce:animate-none"
+          aria-busy
+        >
           <div className="h-6 w-2/3 rounded bg-black/25" />
           <div className="h-12 rounded bg-black/25" />
           <div className="h-12 rounded bg-black/25" />
@@ -92,13 +99,24 @@ function PlayPage() {
   }
 
   return (
-    <Shell demo={state.room.demo} me={state.me.name} profile={state.me.profile} score={state.me.score}>
+    <Shell
+      demo={state.room.demo}
+      me={state.me.name}
+      profile={state.me.profile}
+      score={state.me.score}
+    >
       {error && error.status === 0 && (
         <p role="status" className="mb-3 rounded bg-secondary px-3 py-2 text-sm">
           {error.message}
         </p>
       )}
-      <PlayerGame state={state} code={code} token={token} refresh={refresh} clockOffset={clockOffset} />
+      <PlayerGame
+        state={state}
+        code={code}
+        token={token}
+        refresh={refresh}
+        clockOffset={clockOffset}
+      />
     </Shell>
   )
 }
@@ -165,7 +183,10 @@ function JoinForm({
     setErr(null)
     setBusy(true)
     try {
-      const r = await api<{ playerToken: string }>(`/api/room/${code}/join`, { method: 'POST', body })
+      const r = await api<{ playerToken: string }>(`/api/room/${code}/join`, {
+        method: 'POST',
+        body,
+      })
       onJoined(r.playerToken)
     } catch (e2) {
       setErr((e2 as Error).message)
@@ -219,7 +240,12 @@ function JoinForm({
             </p>
           )}
         </div>
-        <Button type="submit" size="lg" disabled={busy} className="w-full h-12 font-display text-lg">
+        <Button
+          type="submit"
+          size="lg"
+          disabled={busy}
+          className="w-full h-12 font-display text-lg"
+        >
           {busy ? 'Joining…' : 'Let me play'}
         </Button>
       </form>
@@ -305,7 +331,12 @@ function JoinForm({
               </p>
             </div>
             <div className="grid grid-cols-[auto_1fr] gap-2">
-              <Button variant="outline" className="h-12" onClick={() => setPicked(null)} disabled={busy}>
+              <Button
+                variant="outline"
+                className="h-12"
+                onClick={() => setPicked(null)}
+                disabled={busy}
+              >
                 Not me
               </Button>
               <Button
@@ -320,7 +351,9 @@ function JoinForm({
           </>
         ) : (
           <p className="text-sm text-muted-foreground text-center">
-            {pickedTaken ? `${picked} was just claimed — pick another portrait.` : 'Pick a portrait above.'}
+            {pickedTaken
+              ? `${picked} was just claimed — pick another portrait.`
+              : 'Pick a portrait above.'}
           </p>
         )}
       </div>
@@ -359,14 +392,26 @@ function PlayerGame({
       <div className="space-y-4 text-center">
         <div className="card-panel p-6">
           {me.profile ? (
-            <Avatar profile={me.profile} name={me.name} size="xl" className="mx-auto size-28 ring-4 pop-in" />
+            <Avatar
+              profile={me.profile}
+              name={me.name}
+              size="xl"
+              className="mx-auto size-28 ring-4 pop-in"
+            />
           ) : (
-            <Snowflake className="mx-auto size-10 text-primary animate-spin [animation-duration:6s] motion-reduce:animate-none" aria-hidden />
+            <Snowflake
+              className="mx-auto size-10 text-primary animate-spin [animation-duration:6s] motion-reduce:animate-none"
+              aria-hidden
+            />
           )}
           <p className="mt-3 font-display text-xl text-primary">You’re in, {me.name}!</p>
           <p className="text-muted-foreground">Watch the TV — the host will start soon.</p>
         </div>
-        <Leaderboard players={state.players} highlightId={me.id} title={`Players (${state.players.length})`} />
+        <Leaderboard
+          players={state.players}
+          highlightId={me.id}
+          title={`Players (${state.players.length})`}
+        />
       </div>
     )
   }
@@ -403,16 +448,29 @@ function PlayerGame({
     <div className="space-y-5">
       <RoundHeader round={round} totalRounds={room.totalRounds} />
       <div className="flex justify-center">
-        <Countdown endsAt={round.endsAt} pausedRemainingMs={round.pausedRemainingMs} clockOffset={clockOffset} />
+        <Countdown
+          endsAt={round.endsAt}
+          pausedRemainingMs={round.pausedRemainingMs}
+          clockOffset={clockOffset}
+        />
       </div>
       {round.phase === 'bluff' && (
-        <BluffForm movie={!!round.poster} key={round.number} code={code} token={token} submitted={me.submission} refresh={refresh} />
+        <BluffForm
+          movie={!!round.poster}
+          key={round.number}
+          code={code}
+          token={token}
+          submitted={me.submission}
+          refresh={refresh}
+        />
       )}
       {round.phase === 'review' && (
         <Waiting
           title="Answers are in!"
           body="The host is checking for anyone who got it right. Voting opens in a moment."
-          extra={me.submission ? `Your answer: “${me.submission}”` : 'You didn’t answer this round.'}
+          extra={
+            me.submission ? `Your answer: “${me.submission}”` : 'You didn’t answer this round.'
+          }
         />
       )}
       {(round.phase === 'read' || round.phase === 'vote') && (
@@ -422,7 +480,9 @@ function PlayerGame({
         <div className="space-y-4">
           <MyRoundResult state={state} />
           <RevealBoard round={round} />
-          <p className="text-center text-sm text-muted-foreground">Next round starts when the host is ready.</p>
+          <p className="text-center text-sm text-muted-foreground">
+            Next round starts when the host is ready.
+          </p>
         </div>
       )}
     </div>
@@ -464,7 +524,11 @@ function BluffForm({
     }
     setBusy(true)
     try {
-      await api(`/api/room/${code}/submit`, { method: 'POST', body: movie ? { title, text } : { text }, playerToken: token })
+      await api(`/api/room/${code}/submit`, {
+        method: 'POST',
+        body: movie ? { title, text } : { text },
+        playerToken: token,
+      })
       setEditing(false)
       toast.success('Answer locked in. You can change it until time runs out.')
       refresh()
@@ -499,12 +563,19 @@ function BluffForm({
       {movie && (
         <>
           <Label htmlFor="movie-title">Movie title</Label>
-          <Input id="movie-title" required maxLength={60} value={title}
-            onChange={e => setTitle(e.target.value)} />
+          <Input
+            id="movie-title"
+            required
+            maxLength={60}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
         </>
       )}
-      <Label htmlFor="bluff"  className="text-base">
-        {movie ? 'Basic storyline' : 'Write the real answer — or a bluff convincing enough to fool everyone.'}
+      <Label htmlFor="bluff" className="text-base">
+        {movie
+          ? 'Basic storyline'
+          : 'Write the real answer — or a bluff convincing enough to fool everyone.'}
       </Label>
       <Textarea
         id="bluff"
@@ -553,7 +624,11 @@ function VotePanel({
     if (readOnly) return
     setBusy(optionId)
     try {
-      await api(`/api/room/${code}/vote`, { method: 'POST', body: { optionId }, playerToken: token })
+      await api(`/api/room/${code}/vote`, {
+        method: 'POST',
+        body: { optionId },
+        playerToken: token,
+      })
       toast.success('Vote locked in!')
       refresh()
     } catch (err) {
@@ -628,7 +703,9 @@ function MyRoundResult({ state }: { state: GameState }) {
   return (
     <div className="marquee p-4 text-center pop-in" role="status">
       <p className="font-display text-3xl text-primary">+{award?.points ?? 0}</p>
-      <p className="text-sm">{award ? 'Nice work this round!' : 'No points this round — bluff harder!'}</p>
+      <p className="text-sm">
+        {award ? 'Nice work this round!' : 'No points this round — bluff harder!'}
+      </p>
     </div>
   )
 }

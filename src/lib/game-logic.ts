@@ -19,7 +19,8 @@ export const CATEGORY_PROMPT: Record<Category, string> = {
   'Peculiar People': 'Who was this person?',
   'Bizarre Movies': 'What is this movie about?',
   'Strange Initials': 'What do these initials stand for?',
-  'Mystery Movie Posters': 'What is the name of this Christmas movie, and what is its basic storyline?',
+  'Mystery Movie Posters':
+    'What is the name of this Christmas movie, and what is its basic storyline?',
   'Christmas Oddities': 'What is it?',
   'Ridiculous History': 'What happened?',
 }
@@ -83,21 +84,23 @@ export function ballotLetter(index: number): string {
 
 /** Lowercase, strip accents/punctuation/articles so near-identical answers compare equal. */
 export function normalizeAnswer(input: string): string {
-  return input
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    // Letters NFKD can't decompose (e.g. Icelandic ð in "Jólabókaflóð").
-    .replace(/ð/g, 'd')
-    .replace(/þ/g, 'th')
-    .replace(/æ/g, 'ae')
-    .replace(/ø/g, 'o')
-    .replace(/ß/g, 'ss')
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\b(a|an|the)\b/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return (
+    input
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      // Letters NFKD can't decompose (e.g. Icelandic ð in "Jólabókaflóð").
+      .replace(/ð/g, 'd')
+      .replace(/þ/g, 'th')
+      .replace(/æ/g, 'ae')
+      .replace(/ø/g, 'o')
+      .replace(/ß/g, 'ss')
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\b(a|an|the)\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
 }
 
 /** Category for a 1-based round number: cycles through the categories. */
@@ -124,9 +127,7 @@ export function pickNextQuestion<T extends BankItem>(
   usedIds: Set<string>,
   roundNumber: number,
 ): T | null {
-  const unused = bank
-    .filter((q) => !usedIds.has(q.id))
-    .sort((a, b) => a.sortOrder - b.sortOrder)
+  const unused = bank.filter((q) => !usedIds.has(q.id)).sort((a, b) => a.sortOrder - b.sortOrder)
   if (unused.length === 0) return null
   const wanted = categoryForRound(roundNumber)
   return unused.find((q) => q.category === wanted) ?? unused[0]

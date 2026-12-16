@@ -18,7 +18,9 @@ export function Leaderboard({
   const ranked = rankPlayers(players)
   return (
     <section aria-label={title} className="card-panel p-4">
-      <h2 className={cn('font-display text-primary mb-3', large ? 'text-3xl' : 'text-lg')}>{title}</h2>
+      <h2 className={cn('font-display text-primary mb-3', large ? 'text-3xl' : 'text-lg')}>
+        {title}
+      </h2>
       {ranked.length === 0 ? (
         <p className="text-muted-foreground">No players yet.</p>
       ) : (
@@ -40,7 +42,9 @@ export function Leaderboard({
                 {p.isBot && <Bot className="inline size-4 ml-1 opacity-70" aria-label="demo bot" />}
                 {!p.online && <span className="ml-2 text-xs text-muted-foreground">(away)</span>}
               </span>
-              {p.place === 1 && p.score > 0 && <Crown className="size-5 text-primary" aria-label="leader" />}
+              {p.place === 1 && p.score > 0 && (
+                <Crown className="size-5 text-primary" aria-label="leader" />
+              )}
               <span className="font-display tabular-nums">{p.score}</span>
             </li>
           ))}

@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+src/routeTree.gen.ts
+netlify/database/migrations/
+dist/
+.netlify/
+.tanstack/

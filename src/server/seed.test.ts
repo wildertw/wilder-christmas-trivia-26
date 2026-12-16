@@ -6,9 +6,7 @@ it('has a complete playable bank without placeholder answers', () => {
   expect(SEED_QUESTIONS).toHaveLength(94)
   expect(new Set(SEED_QUESTIONS.map((q) => q.prompt)).size).toBe(94)
   for (const q of SEED_QUESTIONS) {
-    expect(q.answer).not.toMatch(
-      /requires verification|pending verification|candidate acronym/i,
-    )
+    expect(q.answer).not.toMatch(/requires verification|pending verification|candidate acronym/i)
     expect(q.answer.length).toBeGreaterThan(0)
     expect(q.answer.length).toBeLessThanOrEqual(140)
   }
@@ -21,7 +19,7 @@ it('has a complete playable bank without placeholder answers', () => {
   for (let i = 0; i < 30; i++) {
     const next = pickNextQuestion(bank, used, i + 1)!
     const category = CATEGORIES[i % CATEGORIES.length]
-    if (bank.some(q => q.category === category && !used.has(q.id))) {
+    if (bank.some((q) => q.category === category && !used.has(q.id))) {
       expect(next.category).toBe(category)
     }
     used.add(next.id)

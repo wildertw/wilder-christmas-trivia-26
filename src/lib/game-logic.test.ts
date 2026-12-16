@@ -77,7 +77,8 @@ describe('ballot shuffle fairness (crypto Fisher–Yates)', () => {
       const trials = 30_000
       const counts = new Array(size).fill(0)
       const drafts = Array.from({ length: size }, (_, i) => ({ isTruth: i === 0, i }))
-      for (let t = 0; t < trials; t++) counts[shuffle(drafts, randomInt).findIndex((d) => d.isTruth)]++
+      for (let t = 0; t < trials; t++)
+        counts[shuffle(drafts, randomInt).findIndex((d) => d.isTruth)]++
       const df = (size - 1) as 2 | 3 | 4
       const crit = df === 2 ? 13.82 : CHI_0001[df as 3 | 4]
       expect(chi(counts, trials / size)).toBeLessThan(crit)
@@ -156,7 +157,8 @@ describe('computeRoundScores', () => {
       ],
       multiplier: 1,
     })
-    const total = (p: string) => awards.filter((a) => a.playerId === p).reduce((s, a) => s + a.points, 0)
+    const total = (p: string) =>
+      awards.filter((a) => a.playerId === p).reduce((s, a) => s + a.points, 0)
     expect(total('amy')).toBe(3)
     expect(total('bob')).toBe(2 + 2)
     expect(total('cat')).toBe(1)
