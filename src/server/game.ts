@@ -529,12 +529,19 @@ async function toReveal(q: Q, room: Room, round: Round) {
   const subs = await q.select().from(submissions).where(eq(submissions.roundId, round.id))
   const opts = await q.select().from(ballotOptions).where(eq(ballotOptions.roundId, round.id))
   const vs = await q.select().from(votes).where(eq(votes.roundId, round.id))
+  // A removed player can still be listed in a ballot option's author_ids. Skip their awards,
+  // or the score_events foreign key fails and the round can never be revealed.
+  const present = new Set(
+    (await q.select({ id: players.id }).from(players).where(eq(players.roomId, room.id))).map(
+      (p) => p.id,
+    ),
+  )
   const awards = computeRoundScores({
     correctPlayerIds: subs.filter((s) => s.isCorrect).map((s) => s.playerId),
     options: opts,
     votes: vs,
     multiplier: round.multiplier,
-  })
+  }).filter((a) => present.has(a.playerId))
   if (awards.length) {
     await q
       .insert(scoreEvents)

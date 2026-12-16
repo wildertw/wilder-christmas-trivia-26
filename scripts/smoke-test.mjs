@@ -299,11 +299,44 @@ async function main() {
   const ashleys = (await call('GET', `${R3}/state`)).data.players.filter((x) => x.profile === 'Ashley')
   ok(ashleys.length === 1, `room never has two Ashleys (${ashleys.length})`)
 
+  await removedAuthor()
   await fairness(false)
   await fairness(true)
 
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
   process.exit(failures ? 1 : 0)
+}
+
+/**
+ * The host removes a player after their bluff is on the ballot and someone has voted for it.
+ * The round must still reveal, and the room must keep answering polls.
+ */
+async function removedAuthor() {
+  console.log('\nRemoved player during voting')
+  const c = (await call('POST', '/api/rooms', { body: {} })).data
+  const R = `/api/room/${c.code}`
+  const p = {}
+  for (const n of ['Annie', 'Bobby', 'Cally']) p[n] = (await call('POST', `${R}/join`, { body: { name: n } })).data
+  await hostDo(R, c.hostToken, { action: 'start' })
+  let s = (await call('GET', `${R}/state`)).data
+  const movie = s.round.category === 'Mystery Movie Posters'
+  for (const n of Object.keys(p)) {
+    const text = `${n} made this up`
+    await call('POST', `${R}/submit`, { player: p[n].playerToken, body: movie ? { title: `${n} film`, text } : { text } })
+  }
+  await hostDo(R, c.hostToken, { action: 'lockBallot', round: 1 })
+  await hostDo(R, c.hostToken, { action: 'startVoting', round: 1 })
+  s = (await call('GET', `${R}/state`, { player: p.Annie.playerToken })).data
+  const bobby = s.round.ballot.find((o) => o.text.includes('Bobby'))
+  await call('POST', `${R}/vote`, { player: p.Annie.playerToken, body: { optionId: bobby.id } })
+  const rm = await hostDo(R, c.hostToken, { action: 'removePlayer', playerId: p.Bobby.playerId })
+  ok(rm.status === 200, 'host removes a player whose bluff already has a vote')
+  s = (await call('GET', `${R}/state`, { player: p.Cally.playerToken })).data
+  const pick = s.round.ballot.find((o) => !s.me.ownOptionIds.includes(o.id))
+  const last = await call('POST', `${R}/vote`, { player: p.Cally.playerToken, body: { optionId: pick.id } })
+  ok(last.status === 200, `last vote is accepted (${last.status})`)
+  const after = await call('GET', `${R}/state`)
+  ok(after.status === 200 && after.data.round.phase === 'reveal', 'round still reveals and polls keep working')
 }
 
 /**
