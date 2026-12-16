@@ -17,7 +17,8 @@ all the bluffs.
 2. **TV:** choose **Open TV display** and put that window on the TV. It shows the QR code and the room
    code.
 3. **Players:** scan the QR code (or go to the site and type the code), then tap their family portrait.
-   Anyone else joins as a guest by typing a name. Each phone
+   Anyone else joins as a guest by typing a name. Family portraits cycle every few seconds through ten Christmas-movie
+   styles, in step on every screen. Each phone
    remembers its player, so a locked screen or a reload reconnects them. On a new phone the host can
    make a **rejoin link** from the Players list.
 4. The host starts the show. Each round goes **answer → host review → read answers → vote → reveal**.

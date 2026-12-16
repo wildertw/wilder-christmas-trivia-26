@@ -1,7 +1,18 @@
+import type { CSSProperties } from 'react'
 import { profileSpritePosition, type ProfileKey } from '@/lib/game-logic'
 import { cn } from '@/lib/utils'
+import { AVATAR_THEMES, useAvatarTheme } from './avatar-themes'
 
-export const AVATAR_SPRITE = '/wilder-avatars.avif'
+export const AVATAR_SPRITE = AVATAR_THEMES[0]
+
+function tile(sprite: string, profile: ProfileKey): CSSProperties {
+  return {
+    backgroundImage: `url(${sprite})`,
+    backgroundSize: '300% 300%',
+    backgroundPosition: profileSpritePosition(profile),
+    backgroundRepeat: 'no-repeat',
+  }
+}
 
 const SIZES = {
   xs: 'size-6 text-[0.65rem]',
@@ -12,8 +23,8 @@ const SIZES = {
 } as const
 
 /**
- * Circular player portrait. Family profiles use one tile of the 3×3 sprite; guests and demo
- * bots get a gold initial instead. Decorative by default because the name is always shown nearby.
+ * Circular player portrait. Family profiles use one tile of a 3×3 sprite and cycle through the
+ * portrait sets in AVATAR_THEMES, all in step; guests and demo bots get a gold initial instead. Decorative by default because the name is always shown nearby.
  */
 export function Avatar({
   profile,
@@ -30,23 +41,29 @@ export function Avatar({
   label?: string
 }) {
   const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true as const }
+  const theme = useAvatarTheme()
   if (profile) {
     return (
       <span
         {...a11y}
         data-profile={profile}
+        data-theme={theme.current}
         className={cn(
-          'inline-block shrink-0 rounded-full ring-2 ring-primary/80 bg-black/30 align-middle',
+          'relative inline-block shrink-0 overflow-hidden rounded-full ring-2 ring-primary/80 bg-black/30 align-middle',
           SIZES[size],
           className,
         )}
-        style={{
-          backgroundImage: `url(${AVATAR_SPRITE})`,
-          backgroundSize: '300% 300%',
-          backgroundPosition: profileSpritePosition(profile),
-          backgroundRepeat: 'no-repeat',
-        }}
-      />
+        style={tile(AVATAR_THEMES[theme.previous ?? theme.current], profile)}
+      >
+        {theme.previous != null && (
+          // Keyed by theme so each change mounts a fresh layer that fades in over the old set.
+          <span
+            key={theme.current}
+            className="absolute inset-0 animate-in fade-in duration-1000"
+            style={tile(AVATAR_THEMES[theme.current], profile)}
+          />
+        )}
+      </span>
     )
   }
   return (
