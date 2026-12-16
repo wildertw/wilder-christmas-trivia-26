@@ -1,0 +1,1 @@
+ALTER TABLE "rooms" ADD COLUMN "question_plan" jsonb DEFAULT '{"mode":"random","queue":[],"favorites":[],"next":null,"revision":0}' NOT NULL;

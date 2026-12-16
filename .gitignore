@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.netlify/
+.tanstack/
+.output/
+.env*
+*.log
+.DS_Store

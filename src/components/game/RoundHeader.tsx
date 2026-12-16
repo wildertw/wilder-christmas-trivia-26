@@ -1,0 +1,48 @@
+import type { PublicRound } from '@/lib/types'
+import { cn } from '@/lib/utils'
+
+export function RoundHeader({
+  round,
+  totalRounds,
+  large,
+}: {
+  round: PublicRound
+  totalRounds: number
+  large?: boolean
+}) {
+  return (
+    <div className="text-center space-y-2">
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <span className="rounded-full bg-secondary px-3 py-0.5 text-xs md:text-sm font-bold uppercase tracking-widest">
+          Round {round.number} of {totalRounds}
+        </span>
+        <span className="rounded-full bg-accent text-accent-foreground px-3 py-0.5 text-xs md:text-sm font-bold uppercase tracking-widest">
+          {round.category}
+        </span>
+        {round.isFinal && (
+          <span className="rounded-full bg-primary text-primary-foreground px-3 py-0.5 text-xs md:text-sm font-black uppercase tracking-widest animate-pulse motion-reduce:animate-none">
+            Final round · Double points
+          </span>
+        )}
+      </div>
+      {round.poster && (
+        <img src={round.poster} className="mx-auto max-h-[38vh] rounded-lg shadow-lg"
+          alt={round.reveal ? round.prompt : 'Mystery movie artwork without lettering'} />
+      )}
+      <h2 className={cn('font-display gold-text break-words', large ? 'text-5xl md:text-7xl' : 'text-3xl')}>
+        {round.prompt}
+      </h2>
+      <p className={cn('text-muted-foreground', large ? 'text-2xl' : 'text-base')}>{round.question}</p>
+    </div>
+  )
+}
+
+export function phaseLabel(phase: PublicRound['phase']) {
+  return {
+    bluff: 'Write your answer',
+    review: 'Host is checking answers',
+    read: 'Reading the answers',
+    vote: 'Vote for the truth',
+    reveal: 'The reveal',
+  }[phase]
+}

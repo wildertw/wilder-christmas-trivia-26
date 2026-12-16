@@ -1,0 +1,206 @@
+@import 'tailwindcss' source('../');
+
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+body {
+  @apply m-0;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family:
+    source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+:root {
+  --font-body: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Bungee', 'Rubik', system-ui, sans-serif;
+  --content-width: 72rem;
+  --reading-width: 42rem;
+  /* Retro Christmas game show: oxblood stage, evergreen panels, marquee gold */
+  --background: oklch(0.2 0.07 22);
+  --foreground: oklch(0.97 0.02 85);
+  --card: oklch(0.3 0.075 158);
+  --card-foreground: oklch(0.97 0.02 85);
+  --popover: oklch(0.26 0.07 158);
+  --popover-foreground: oklch(0.97 0.02 85);
+  --primary: oklch(0.84 0.15 86);
+  --primary-foreground: oklch(0.22 0.06 30);
+  --secondary: oklch(0.52 0.19 27);
+  --secondary-foreground: oklch(0.98 0.02 85);
+  --muted: oklch(0.26 0.06 158);
+  --muted-foreground: oklch(0.84 0.04 110);
+  --accent: oklch(0.62 0.15 150);
+  --accent-foreground: oklch(0.16 0.04 150);
+  --destructive: oklch(0.6 0.22 27);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.74 0.13 86 / 0.45);
+  --input: oklch(0.74 0.13 86 / 0.55);
+  --ring: oklch(0.88 0.16 90);
+  --gold: oklch(0.84 0.15 86);
+  --gold-deep: oklch(0.62 0.13 70);
+  --red: oklch(0.52 0.19 27);
+  --red-deep: oklch(0.32 0.12 24);
+  --green: oklch(0.45 0.11 155);
+  --green-deep: oklch(0.26 0.07 158);
+  --chart-1: oklch(0.84 0.15 86);
+  --chart-2: oklch(0.62 0.15 150);
+  --chart-3: oklch(0.6 0.2 27);
+  --chart-4: oklch(0.8 0.08 200);
+  --chart-5: oklch(0.7 0.12 330);
+  --radius: 0.75rem;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--card-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --container-content: var(--content-width);
+  --container-reading: var(--reading-width);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ---------- Game show set pieces ---------- */
+.stage {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, oklch(0.42 0.16 27 / 0.75), transparent 70%),
+    repeating-linear-gradient(90deg, oklch(0.24 0.08 24) 0 46px, oklch(0.21 0.075 23) 46px 92px),
+    var(--background);
+  min-height: 100svh;
+}
+
+.stage::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, oklch(0.1 0.04 20 / 0.7));
+  z-index: -1;
+}
+
+.font-display {
+  letter-spacing: 0.02em;
+}
+
+.gold-text {
+  color: var(--gold);
+  text-shadow:
+    0 2px 0 var(--gold-deep),
+    0 4px 0 var(--red-deep),
+    0 0 24px oklch(0.84 0.15 86 / 0.35);
+}
+
+/* Panel with a chase-light marquee border */
+.marquee {
+  position: relative;
+  border-radius: calc(var(--radius) + 8px);
+  background: linear-gradient(180deg, var(--green) 0%, var(--green-deep) 100%);
+  border: 3px solid var(--gold);
+  box-shadow:
+    0 0 0 6px var(--red-deep),
+    0 0 0 9px var(--gold-deep),
+    0 18px 40px oklch(0.1 0.04 20 / 0.6);
+}
+
+.bulbs {
+  --bulb: radial-gradient(circle, oklch(0.97 0.1 95) 0 3px, oklch(0.84 0.15 86 / 0.7) 4px, transparent 6px);
+  background-image: var(--bulb), var(--bulb);
+  background-size: 22px 14px;
+  background-repeat: repeat-x;
+  background-position: 0 0, 11px 0;
+  height: 14px;
+  animation: chase 1.2s steps(2) infinite;
+}
+
+@keyframes chase {
+  50% {
+    opacity: 0.55;
+    background-position: 11px 0, 0 0;
+  }
+}
+
+.card-panel {
+  background: linear-gradient(180deg, oklch(0.31 0.075 158), oklch(0.25 0.065 158));
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.answer-card {
+  background: oklch(0.96 0.03 90);
+  color: oklch(0.22 0.06 30);
+  border-radius: var(--radius);
+  border: 3px solid var(--gold);
+  box-shadow: 0 4px 0 var(--gold-deep);
+}
+
+.pop-in {
+  animation: popIn 380ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulbs,
+  .pop-in {
+    animation: none !important;
+  }
+}
