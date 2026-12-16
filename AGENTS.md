@@ -8,7 +8,7 @@ anonymous phone players all poll one shared Netlify Database.
 - **TanStack Start** app on Netlify. Pages live in `src/routes/*.tsx`. The JSON API lives in
   `src/routes/api.*.ts` (server handlers only; TanStack strips them from the client bundle).
 - **No WebSockets.** Clients poll `GET /api/room/:code/state` (or `/host`) about every 1.5 s, and more
-  slowly when the tab is hidden. Timer expiry is handled *lazily*: every state read calls `tick()`, which
+  slowly when the tab is hidden. Timer expiry is handled _lazily_: every state read calls `tick()`, which
   moves an expired phase forward inside a locked transaction.
 - **Netlify Database + Drizzle** (`db/schema.ts`, `db/index.ts`). Every mutation runs in
   `db.transaction` and starts with `SELECT … FOR UPDATE` on the room row. Phase transitions are also
@@ -70,6 +70,17 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   accepts `{ profile }` or `{ name }`; guests can't type a profile name. Render with
   `components/game/Avatar.tsx` (background-size 300%, positions 0/50/100%). Author/voter tags exist only in
   `reveal`. The host token is separate from any player seat.
-- Categories are fixed (`CATEGORIES`). Round N uses category `(N-1) % 6`, falling back to any unused
-  question. The last round (`totalRounds`) is double points.
+- Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
+  falling back to any unused question. The last round (`totalRounds`) is double points.
+- **Question plan** (`rooms.question_plan`, type `QuestionPlan`): `random`, `selected` (ordered `queue`,
+  max 30, sets `totalRounds`) or `choice` (host sets `next` before each round). `plan` writes carry
+  `revision` and are rejected on a mismatch; mode and order can only change in the lobby.
+- **Mystery Movie Posters**: the clue/original images, alternate `titles` and `matchesMovie` live in
+  `POSTERS` in `src/server/seed.ts`, matched to a round by its prompt. Before `reveal`, public state shows
+  the prompt as "Mystery Movie" plus the clue image only. Players submit `{ title, text }`, stored as
+  `"title — storyline"`. Bank edits in this category must keep an existing poster's prompt and answer.
+- A removed player can still appear in `ballot_options.author_ids`. Scoring drops awards for players who
+  are gone (`toReveal`), because a `score_events` row for a deleted player fails its foreign key.
+- Before pushing: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check` (Prettier: no
+  semicolons, single quotes, 100 columns; generated files are in `.prettierignore`).
 - Schema change → `npx drizzle-kit generate --name <name>`. Don't run migrate/push against remote DBs.
