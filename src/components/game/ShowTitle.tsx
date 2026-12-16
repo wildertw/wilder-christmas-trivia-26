@@ -1,6 +1,12 @@
 import { cn } from '@/lib/utils'
 
-export function ShowTitle({ size = 'md', className }: { size?: 'sm' | 'md' | 'lg'; className?: string }) {
+export function ShowTitle({
+  size = 'md',
+  className,
+}: {
+  size?: 'sm' | 'md' | 'lg'
+  className?: string
+}) {
   const big = size === 'lg'
   return (
     <div className={cn('text-center select-none', className)}>

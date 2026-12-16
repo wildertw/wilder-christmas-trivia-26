@@ -13,14 +13,30 @@ import { RevealBoard } from './RevealBoard'
 
 describe('profiles', () => {
   it('lists the nine family members in sprite order', () => {
-    expect(PROFILES).toEqual(['Ashley', 'Trey', 'Harriett', 'Richard', 'Jamie', 'Jimmy', 'Ben', 'Autumn', 'Parker'])
+    expect(PROFILES).toEqual([
+      'Ashley',
+      'Trey',
+      'Harriett',
+      'Richard',
+      'Jamie',
+      'Jimmy',
+      'Ben',
+      'Autumn',
+      'Parker',
+    ])
   })
 
   it('maps each profile to its 3×3 tile, row-major', () => {
     expect(PROFILES.map(profileSpritePosition)).toEqual([
-      '0% 0%', '50% 0%', '100% 0%',
-      '0% 50%', '50% 50%', '100% 50%',
-      '0% 100%', '50% 100%', '100% 100%',
+      '0% 0%',
+      '50% 0%',
+      '100% 0%',
+      '0% 50%',
+      '50% 50%',
+      '100% 50%',
+      '0% 100%',
+      '50% 100%',
+      '100% 100%',
     ])
   })
 
@@ -71,10 +87,22 @@ describe('profile display', () => {
         sourceNote: '',
         correctPlayers: ['Parker'],
         correctTags: [{ id: 'p', name: 'Parker', profile: 'Parker' }],
-        awards: [{ playerId: 'b', name: 'Ben', profile: 'Ben', points: 1, reasons: [{ reason: 'fooled', points: 1 }] }],
+        awards: [
+          {
+            playerId: 'b',
+            name: 'Ben',
+            profile: 'Ben',
+            points: 1,
+            reasons: [{ reason: 'fooled', points: 1 }],
+          },
+        ],
         options: [
           {
-            id: 'o1', text: 'Bluff', isTruth: false, authors: ['Ben'], voters: ['Autumn'],
+            id: 'o1',
+            text: 'Bluff',
+            isTruth: false,
+            authors: ['Ben'],
+            voters: ['Autumn'],
             authorTags: [{ id: 'b', name: 'Ben', profile: 'Ben' }],
             voterTags: [{ id: 'a', name: 'Autumn', profile: 'Autumn' }],
           },
@@ -82,7 +110,9 @@ describe('profile display', () => {
       },
     } as unknown as PublicRound
     const { container } = render(<RevealBoard round={round} />)
-    const shown = [...container.querySelectorAll('[data-profile]')].map((t) => t.getAttribute('data-profile'))
+    const shown = [...container.querySelectorAll('[data-profile]')].map((t) =>
+      t.getAttribute('data-profile'),
+    )
     expect(shown).toEqual(['Parker', 'Ben', 'Autumn', 'Ben'])
   })
 })

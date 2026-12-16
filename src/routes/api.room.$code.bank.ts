@@ -1,11 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import {
-  createBankItem,
-  deleteBankItem,
-  listBank,
-  updateBankItem,
-  verifyAll,
-} from '@/server/game'
+import { createBankItem, deleteBankItem, listBank, updateBankItem, verifyAll } from '@/server/game'
 import { HttpError, handle, readJson } from '@/server/security'
 
 // Host-only question bank. Every method checks the host token.

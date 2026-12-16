@@ -42,7 +42,9 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
           >
             <p className={cn('font-semibold', large ? 'text-2xl' : 'text-base')}>
               <span className="font-display text-primary mr-2">{ballotLetter(i)}</span>
-              {o.isTruth && <CheckCircle2 className="inline size-5 mr-1 text-primary" aria-hidden />}
+              {o.isTruth && (
+                <CheckCircle2 className="inline size-5 mr-1 text-primary" aria-hidden />
+              )}
               {o.text}
             </p>
             <div className="text-sm text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5">
@@ -53,7 +55,12 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
                   <span>Bluff by</span>
                   {o.authorTags.length
                     ? o.authorTags.map((t) => (
-                        <PlayerChip key={t.id} profile={t.profile} name={t.name} className="text-foreground" />
+                        <PlayerChip
+                          key={t.id}
+                          profile={t.profile}
+                          name={t.name}
+                          className="text-foreground"
+                        />
                       ))
                     : 'unknown'}
                 </>
@@ -82,7 +89,10 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
           </h3>
           <ul className="flex flex-wrap gap-2">
             {r.awards.map((a) => (
-              <li key={a.playerId} className="inline-flex items-center gap-1.5 rounded-full bg-black/25 py-1 pl-1 pr-3 text-sm">
+              <li
+                key={a.playerId}
+                className="inline-flex items-center gap-1.5 rounded-full bg-black/25 py-1 pl-1 pr-3 text-sm"
+              >
                 <Avatar profile={a.profile} name={a.name} size="xs" />
                 <strong>{a.name}</strong> +{a.points}{' '}
                 <span className="text-muted-foreground">

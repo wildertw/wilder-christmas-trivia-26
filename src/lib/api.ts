@@ -11,7 +11,12 @@ export class ApiError extends Error {
 
 export async function api<T>(
   path: string,
-  opts: { method?: string; body?: unknown; hostToken?: string | null; playerToken?: string | null } = {},
+  opts: {
+    method?: string
+    body?: unknown
+    hostToken?: string | null
+    playerToken?: string | null
+  } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json' }
   if (opts.body !== undefined) headers['content-type'] = 'application/json'
@@ -143,7 +148,8 @@ export function useCountdown(
     const id = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(id)
   }, [])
-  if (pausedRemainingMs != null) return { seconds: Math.ceil(pausedRemainingMs / 1000), paused: true }
+  if (pausedRemainingMs != null)
+    return { seconds: Math.ceil(pausedRemainingMs / 1000), paused: true }
   if (!endsAt) return { seconds: null, paused: false }
   const ms = new Date(endsAt).getTime() - (now + clockOffset)
   return { seconds: Math.max(0, Math.ceil(ms / 1000)), paused: false }
@@ -158,10 +164,18 @@ const noSubscribe = () => () => {}
 
 /** The site origin in the browser, '' during SSR (no hydration mismatch, no effect). */
 export function useOrigin(): string {
-  return useSyncExternalStore(noSubscribe, () => window.location.origin, () => '')
+  return useSyncExternalStore(
+    noSubscribe,
+    () => window.location.origin,
+    () => '',
+  )
 }
 
 /** Full join URL in the browser; a relative path during SSR. */
 export function useJoinUrl(code: string): string {
-  return useSyncExternalStore(noSubscribe, () => joinUrl(code), () => `/play/${code}`)
+  return useSyncExternalStore(
+    noSubscribe,
+    () => joinUrl(code),
+    () => `/play/${code}`,
+  )
 }

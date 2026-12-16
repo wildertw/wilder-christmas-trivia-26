@@ -137,7 +137,8 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
     category: 'Weird Words',
     prompt: 'What do children do with a Tió de Nadal in Catalonia?',
     answer: 'Feed a log and hit it with sticks so it delivers presents.',
-    sourceNote: 'https://en.wikipedia.org/wiki/Tió_de_Nadal · Hard · Caga Tió refers to the same tradition. Require the gift-giving ritual.',
+    sourceNote:
+      'https://en.wikipedia.org/wiki/Tió_de_Nadal · Hard · Caga Tió refers to the same tradition. Require the gift-giving ritual.',
   },
   {
     category: 'Peculiar People',
@@ -356,7 +357,8 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
   },
   {
     category: 'Ridiculous History',
-    prompt: 'What penalty could someone face for celebrating Christmas in Boston under the 1659 ban?',
+    prompt:
+      'What penalty could someone face for celebrating Christmas in Boston under the 1659 ban?',
     answer: 'A fine of five shillings.',
     sourceNote: 'https://en.wikipedia.org/wiki/Christmas_in_Puritan_New_England · Hard',
   },
@@ -553,7 +555,8 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
   {
     category: 'Bizarre Movies',
     prompt: 'Santa and the Ice Cream Bunny (1972)',
-    answer: 'Santa’s sleigh gets stuck on a Florida beach and a rabbit comes to help in a fire engine.',
+    answer:
+      'Santa’s sleigh gets stuck on a Florida beach and a rabbit comes to help in a fire engine.',
     sourceNote: 'https://en.wikipedia.org/wiki/Santa_and_the_Ice_Cream_Bunny · Medium',
   },
   {
@@ -612,13 +615,15 @@ export const POSTERS = SEED_QUESTIONS.filter((q) => q.clue && q.original)
 
 // Compare the title and plot separately. The host reviews paraphrases before voting.
 export function matchesMovie(prompt: string, title: string, story: string) {
-  const movie = POSTERS.find(q => q.prompt === prompt)
+  const movie = POSTERS.find((q) => q.prompt === prompt)
   if (!movie?.titles) return false
   const plot = movie.answer.split(' — ')[1]
   const year = prompt.slice(-5, -1)
-  const withoutYear = title.replace(new RegExp('\\s*\\(?'+year+'\\)?$'), '')
-  return movie.titles.some(t => normalizeAnswer(t) === normalizeAnswer(withoutYear)) &&
+  const withoutYear = title.replace(new RegExp('\\s*\\(?' + year + '\\)?$'), '')
+  return (
+    movie.titles.some((t) => normalizeAnswer(t) === normalizeAnswer(withoutYear)) &&
     normalizeAnswer(story) === normalizeAnswer(plot)
+  )
 }
 
 export const MOVIE_BLUFFS = [

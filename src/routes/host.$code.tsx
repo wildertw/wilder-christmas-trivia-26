@@ -2,7 +2,10 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
-  ArrowUp, ArrowDown, Star, X,
+  ArrowUp,
+  ArrowDown,
+  Star,
+  X,
   BadgeCheck,
   Bot,
   Copy,
@@ -69,7 +72,7 @@ function HostPage() {
   const { code: raw } = Route.useParams()
   const code = raw.toUpperCase()
   const [token, setToken] = useState<string | null>(null)
-  const [tab, setTab] = useState("game")
+  const [tab, setTab] = useState('game')
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -157,10 +160,23 @@ function HostPage() {
             <TabsTrigger value="room">Room & links</TabsTrigger>
           </TabsList>
           <TabsContent value="game">
-            <GameTab openBank={() => setTab("bank")} state={state} code={code} token={token} refresh={refresh} clockOffset={clockOffset} />
+            <GameTab
+              openBank={() => setTab('bank')}
+              state={state}
+              code={code}
+              token={token}
+              refresh={refresh}
+              clockOffset={clockOffset}
+            />
           </TabsContent>
           <TabsContent value="bank">
-            <BankTab code={code} token={token} state={state} refresh={refresh} back={() => setTab("game")} />
+            <BankTab
+              code={code}
+              token={token}
+              state={state}
+              refresh={refresh}
+              back={() => setTab('game')}
+            />
           </TabsContent>
           <TabsContent value="room">
             <RoomTab code={code} token={token} />
@@ -267,7 +283,8 @@ function GameTab({
   const showKey = !!round && keyFor === round.number
   const ballotLocked = !!round && (round.phase === 'read' || round.phase === 'vote')
 
-  const choosing = host.plan.mode === 'choice' && round?.phase === 'reveal' && round.number < room.totalRounds
+  const choosing =
+    host.plan.mode === 'choice' && round?.phase === 'reveal' && round.number < room.totalRounds
   const advanceLabel = !round
     ? ''
     : {
@@ -293,21 +310,31 @@ function GameTab({
           <div className="card-panel p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-primary">{modes[host.plan.mode]}</h2>
-              <p className="text-sm">{host.plan.mode === 'random' ? 'Open the question bank to pick your own questions.' :
-                host.nextPrompt ? 'Up next · ' + host.nextPrompt : 'Choose a question before starting the round.'}</p>
+              <p className="text-sm">
+                {host.plan.mode === 'random'
+                  ? 'Open the question bank to pick your own questions.'
+                  : host.nextPrompt
+                    ? 'Up next · ' + host.nextPrompt
+                    : 'Choose a question before starting the round.'}
+              </p>
             </div>
-            <Button variant="outline" onClick={openBank}>{choosing ? 'Choose next question' : 'Choose questions'}</Button>
+            <Button variant="outline" onClick={openBank}>
+              {choosing ? 'Choose next question' : 'Choose questions'}
+            </Button>
           </div>
         )}
-        {room.status === 'lobby' && (
-          <LobbyPanel state={state} run={run} busy={busy} />
-        )}
+        {room.status === 'lobby' && <LobbyPanel state={state} run={run} busy={busy} />}
 
         {room.status === 'finished' && (
           <div className="marquee p-6 space-y-4 text-center">
             <p className="font-display text-3xl text-primary">Game over!</p>
             <p className="text-muted-foreground">The TV is showing the champion and podium.</p>
-            <Button onClick={() => run({ action: 'playAgain' }, 'New game ready — same players, scores reset.')} disabled={busy}>
+            <Button
+              onClick={() =>
+                run({ action: 'playAgain' }, 'New game ready — same players, scores reset.')
+              }
+              disabled={busy}
+            >
               <RotateCcw aria-hidden /> Play again with the same players
             </Button>
           </div>
@@ -321,25 +348,46 @@ function GameTab({
                 <span className="rounded-full bg-black/30 px-3 py-1 text-sm font-semibold">
                   {phaseLabel(round.phase)}
                 </span>
-                <Countdown endsAt={round.endsAt} pausedRemainingMs={round.pausedRemainingMs} clockOffset={clockOffset} />
+                <Countdown
+                  endsAt={round.endsAt}
+                  pausedRemainingMs={round.pausedRemainingMs}
+                  clockOffset={clockOffset}
+                />
               </div>
               <div className="flex flex-wrap justify-center gap-2">
                 {(round.phase === 'bluff' || round.phase === 'vote') &&
                   (round.pausedRemainingMs != null ? (
-                    <Button variant="outline" onClick={() => run({ action: 'resume' })} disabled={busy}>
+                    <Button
+                      variant="outline"
+                      onClick={() => run({ action: 'resume' })}
+                      disabled={busy}
+                    >
                       <Play aria-hidden /> Resume timer
                     </Button>
                   ) : (
-                    <Button variant="outline" onClick={() => run({ action: 'pause' })} disabled={busy}>
+                    <Button
+                      variant="outline"
+                      onClick={() => run({ action: 'pause' })}
+                      disabled={busy}
+                    >
                       <Pause aria-hidden /> Pause timer
                     </Button>
                   ))}
                 {(round.phase === 'bluff' || round.phase === 'vote') && (
-                  <Button variant="outline" onClick={() => run({ action: 'addTime', seconds: 15 })} disabled={busy}>
+                  <Button
+                    variant="outline"
+                    onClick={() => run({ action: 'addTime', seconds: 15 })}
+                    disabled={busy}
+                  >
                     <Timer aria-hidden /> +15s
                   </Button>
                 )}
-                <Button size="lg" onClick={() => run(advanceBody)} disabled={busy || (choosing && !host.plan.next)} className="font-display">
+                <Button
+                  size="lg"
+                  onClick={() => run(advanceBody)}
+                  disabled={busy || (choosing && !host.plan.next)}
+                  className="font-display"
+                >
                   <FastForward aria-hidden /> {advanceLabel}
                 </Button>
               </div>
@@ -355,29 +403,36 @@ function GameTab({
                 </Button>
               </div>
             ) : (
-            <div className="answer-card p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-widest opacity-70">
-                  Real answer · host eyes only
-                </p>
-                {host.verified ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-green-800">
-                    <BadgeCheck className="size-4" aria-hidden /> Verified
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-red-800">
-                    <ShieldAlert className="size-4" aria-hidden /> Not yet verified
-                  </span>
+              <div className="answer-card p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-widest opacity-70">
+                    Real answer · host eyes only
+                  </p>
+                  {host.verified ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-green-800">
+                      <BadgeCheck className="size-4" aria-hidden /> Verified
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-red-800">
+                      <ShieldAlert className="size-4" aria-hidden /> Not yet verified
+                    </span>
+                  )}
+                </div>
+                <p className="font-display text-xl">{host.answer}</p>
+                {host.sourceNote && (
+                  <p className="text-sm mt-1 opacity-80">Source: {host.sourceNote}</p>
+                )}
+                {ballotLocked && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => setKeyFor(null)}
+                  >
+                    <EyeOff aria-hidden /> Hide answer key
+                  </Button>
                 )}
               </div>
-              <p className="font-display text-xl">{host.answer}</p>
-              {host.sourceNote && <p className="text-sm mt-1 opacity-80">Source: {host.sourceNote}</p>}
-              {ballotLocked && (
-                <Button variant="ghost" size="sm" className="mt-2" onClick={() => setKeyFor(null)}>
-                  <EyeOff aria-hidden /> Hide answer key
-                </Button>
-              )}
-            </div>
             )}
 
             {(round.phase === 'bluff' || round.phase === 'review') && (
@@ -392,8 +447,8 @@ function GameTab({
                 </h3>
                 {round.phase === 'read' && (
                   <p className="text-sm text-muted-foreground">
-                    Same order and letters as the TV and phones. No timer is running. Press “Start voting”
-                    when you’re done to give players the full {room.voteSeconds}s.
+                    Same order and letters as the TV and phones. No timer is running. Press “Start
+                    voting” when you’re done to give players the full {room.voteSeconds}s.
                   </p>
                 )}
                 <BallotBoard
@@ -484,15 +539,15 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
       <div>
         <h2 className="font-display text-2xl text-primary">Waiting in the green room</h2>
         <p className="text-muted-foreground">
-          {state.players.length} player{state.players.length === 1 ? '' : 's'} joined. Put the TV display
-          up so everyone can scan the QR code.
+          {state.players.length} player{state.players.length === 1 ? '' : 's'} joined. Put the TV
+          display up so everyone can scan the QR code.
         </p>
       </div>
       {host.unverifiedCount > 0 && (
         <p className="rounded bg-secondary/80 p-3 text-sm">
           <ShieldAlert className="inline size-4 mr-1" aria-hidden />
-          {host.unverifiedCount} question{host.unverifiedCount === 1 ? '' : 's'} not yet verified. Check them
-          in the Question bank tab before playing (optional, but recommended).
+          {host.unverifiedCount} question{host.unverifiedCount === 1 ? '' : 's'} not yet verified.
+          Check them in the Question bank tab before playing (optional, but recommended).
         </p>
       )}
       <form
@@ -500,49 +555,90 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
         onSubmit={(e) => {
           e.preventDefault()
           run(
-            { action: 'settings', settings: { bluffSeconds: bluff, voteSeconds: vote, totalRounds: host.plan.mode === "selected" ? room.totalRounds : total } },
+            {
+              action: 'settings',
+              settings: {
+                bluffSeconds: bluff,
+                voteSeconds: vote,
+                totalRounds: host.plan.mode === 'selected' ? room.totalRounds : total,
+              },
+            },
             'Settings saved',
           )
         }}
       >
         <div className="space-y-1.5">
           <Label htmlFor="s-bluff">Answer time (s)</Label>
-          <Input id="s-bluff" type="number" min={15} max={300} value={bluff} onChange={(e) => setBluff(Number(e.target.value))} />
+          <Input
+            id="s-bluff"
+            type="number"
+            min={15}
+            max={300}
+            value={bluff}
+            onChange={(e) => setBluff(Number(e.target.value))}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="s-vote">Vote time (s)</Label>
-          <Input id="s-vote" type="number" min={10} max={180} value={vote} onChange={(e) => setVote(Number(e.target.value))} />
+          <Input
+            id="s-vote"
+            type="number"
+            min={10}
+            max={180}
+            value={vote}
+            onChange={(e) => setVote(Number(e.target.value))}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="s-total">Rounds</Label>
-          <Input id="s-total" disabled={host.plan.mode === "selected"} type="number" min={1} max={30} value={host.plan.mode === "selected" ? host.plan.queue.length : total} onChange={(e) => setTotal(Number(e.target.value))} />
+          <Input
+            id="s-total"
+            disabled={host.plan.mode === 'selected'}
+            type="number"
+            min={1}
+            max={30}
+            value={host.plan.mode === 'selected' ? host.plan.queue.length : total}
+            onChange={(e) => setTotal(Number(e.target.value))}
+          />
         </div>
         <Button type="submit" variant="outline" disabled={busy}>
           Save settings
         </Button>
       </form>
       <p className="text-xs text-muted-foreground">
-        The last round is the double-points final. {host.plan.mode === 'selected' ? 'Your lineup sets the round count.' : host.plan.mode === 'choice' ? 'Pick each question before its round.' : 'Questions rotate through seven categories.'} You have{' '}
-        {host.bankCount} questions in the bank.
+        The last round is the double-points final.{' '}
+        {host.plan.mode === 'selected'
+          ? 'Your lineup sets the round count.'
+          : host.plan.mode === 'choice'
+            ? 'Pick each question before its round.'
+            : 'Questions rotate through seven categories.'}{' '}
+        You have {host.bankCount} questions in the bank.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
           size="lg"
           className="font-display text-lg"
-          disabled={busy || state.players.length < 2 || (host.plan.mode !== 'random' && !host.nextPrompt)}
+          disabled={
+            busy || state.players.length < 2 || (host.plan.mode !== 'random' && !host.nextPrompt)
+          }
           onClick={() => run({ action: 'start' }, 'Lights, camera, Christmas!')}
         >
           <Play aria-hidden /> Start the show
         </Button>
         {room.demo && (
-          <Button variant="outline" onClick={() => run({ action: 'addDemoPlayers' })} disabled={busy}>
+          <Button
+            variant="outline"
+            onClick={() => run({ action: 'addDemoPlayers' })}
+            disabled={busy}
+          >
             <Bot aria-hidden /> Add demo elves
           </Button>
         )}
       </div>
       {state.players.length < 2 && (
         <p className="text-sm text-muted-foreground">
-          Need at least 2 players to start{humans === 0 && room.demo ? ' — join from your phone too!' : '.'}
+          Need at least 2 players to start
+          {humans === 0 && room.demo ? ' — join from your phone too!' : '.'}
         </p>
       )}
     </div>
@@ -560,9 +656,10 @@ function SubmissionReview({ state, run, busy }: { state: HostState; run: Run; bu
           Answers · {subs.length} of {state.players.length}
         </h3>
         <p className="text-sm text-muted-foreground">
-          Accept minor spelling differences and equivalent wording. For posters, require both the title and the plot. Exact matches are approved automatically.
-          Approved players get +{3 * round.multiplier} and skip voting; their text stays off the ballot.
-          When you’re happy, lock the ballot — it gets shuffled once and approvals are final.
+          Accept minor spelling differences and equivalent wording. For posters, require both the
+          title and the plot. Exact matches are approved automatically. Approved players get +
+          {3 * round.multiplier} and skip voting; their text stays off the ballot. When you’re
+          happy, lock the ballot — it gets shuffled once and approvals are final.
         </p>
       </div>
       {subs.length === 0 ? (
@@ -590,7 +687,9 @@ function SubmissionReview({ state, run, busy }: { state: HostState; run: Run; bu
                   id={`ok-${s.id}`}
                   checked={s.isCorrect}
                   disabled={busy || s.autoMatch}
-                  onCheckedChange={(v) => run({ action: 'setCorrect', submissionId: s.id, isCorrect: v })}
+                  onCheckedChange={(v) =>
+                    run({ action: 'setCorrect', submissionId: s.id, isCorrect: v })
+                  }
                   aria-label={`Mark ${s.playerName}'s answer as correct`}
                 />
                 <Label htmlFor={`ok-${s.id}`} className="text-xs">
@@ -602,7 +701,9 @@ function SubmissionReview({ state, run, busy }: { state: HostState; run: Run; bu
         </ul>
       )}
       {missing.length > 0 && round.phase === 'bluff' && (
-        <p className="text-xs text-muted-foreground">Still writing: {missing.map((m) => m.name).join(', ')}</p>
+        <p className="text-xs text-muted-foreground">
+          Still writing: {missing.map((m) => m.name).join(', ')}
+        </p>
       )}
     </div>
   )
@@ -624,7 +725,9 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
             <Avatar profile={p.profile} name={p.name} size="sm" />
             <span className="flex-1 truncate">
               {p.name}
-              {!p.profile && !p.isBot && <span className="ml-1 text-xs text-muted-foreground">guest</span>}
+              {!p.profile && !p.isBot && (
+                <span className="ml-1 text-xs text-muted-foreground">guest</span>
+              )}
               {p.isBot && <Bot className="inline size-3.5 ml-1" aria-label="demo bot" />}
             </span>
             {!p.isBot && (
@@ -634,8 +737,15 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
                 aria-label={`Make a rejoin link for ${p.name}`}
                 title="Rejoin link (new phone)"
                 onClick={async () => {
-                  const r = await run<{ playerToken: string }>({ action: 'rejoinLink', playerId: p.id })
-                  if (r) setLink({ name: p.name, url: `${window.location.origin}/play/${code}#rejoin=${r.playerToken}` })
+                  const r = await run<{ playerToken: string }>({
+                    action: 'rejoinLink',
+                    playerId: p.id,
+                  })
+                  if (r)
+                    setLink({
+                      name: p.name,
+                      url: `${window.location.origin}/play/${code}#rejoin=${r.playerToken}`,
+                    })
                 }}
               >
                 <KeyRound />
@@ -658,8 +768,8 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
           <DialogHeader>
             <DialogTitle>Rejoin link for {link?.name}</DialogTitle>
             <DialogDescription>
-              Scan or open this on their new device. It replaces their old link, so only the new device stays
-              signed in.
+              Scan or open this on their new device. It replaces their old link, so only the new
+              device stays signed in.
             </DialogDescription>
           </DialogHeader>
           {link && (
@@ -667,7 +777,9 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
               <QrCode value={link.url} size={200} label={`Rejoin QR code for ${link.name}`} />
               <Button
                 variant="outline"
-                onClick={() => navigator.clipboard?.writeText(link.url).then(() => toast.success('Copied'))}
+                onClick={() =>
+                  navigator.clipboard?.writeText(link.url).then(() => toast.success('Copied'))
+                }
               >
                 <Copy aria-hidden /> Copy link
               </Button>
@@ -680,7 +792,8 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
           <DialogHeader>
             <DialogTitle>Remove {remove?.name}?</DialogTitle>
             <DialogDescription>
-              Their answers, votes and points are removed from this game. Their portrait is freed up, so they (or someone else) can claim it again.
+              Their answers, votes and points are removed from this game. Their portrait is freed
+              up, so they (or someone else) can claim it again.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -690,7 +803,11 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
             <Button
               variant="destructive"
               onClick={async () => {
-                if (remove) await run({ action: 'removePlayer', playerId: remove.id }, `${remove.name} removed`)
+                if (remove)
+                  await run(
+                    { action: 'removePlayer', playerId: remove.id },
+                    `${remove.name} removed`,
+                  )
                 setRemove(null)
               }}
             >
@@ -732,12 +849,14 @@ function RoomTab({ code, token }: { code: string; token: string | null }) {
             <KeyRound aria-hidden /> Host recovery link
           </h2>
           <p className="text-sm text-muted-foreground">
-            Secret! Anyone with this link can control the game. Save it somewhere private (e.g. email it to
-            yourself) in case this browser closes. Never show it on the TV.
+            Secret! Anyone with this link can control the game. Save it somewhere private (e.g.
+            email it to yourself) in case this browser closes. Never show it on the TV.
           </p>
           <Button
             variant="outline"
-            onClick={() => navigator.clipboard?.writeText(recovery).then(() => toast.success('Host link copied'))}
+            onClick={() =>
+              navigator.clipboard?.writeText(recovery).then(() => toast.success('Host link copied'))
+            }
           >
             <Copy aria-hidden /> Copy host recovery link
           </Button>
@@ -750,11 +869,29 @@ function RoomTab({ code, token }: { code: string; token: string | null }) {
 // ---------------- Bank ----------------
 
 type Draft = Omit<BankQuestion, 'id' | 'sortOrder' | 'used'>
-const emptyDraft: Draft = { category: 'Weird Words', prompt: '', answer: '', sourceNote: '', verified: false }
+const emptyDraft: Draft = {
+  category: 'Weird Words',
+  prompt: '',
+  answer: '',
+  sourceNote: '',
+  verified: false,
+}
 
-const modes = {random: 'Random', selected: 'Host Selected', choice: 'Host’s Choice'}
+const modes = { random: 'Random', selected: 'Host Selected', choice: 'Host’s Choice' }
 type Plan = HostState['host']['plan']
-function BankTab({ code, token, state, refresh, back }: { code: string; token: string | null; state: HostState; refresh: () => Promise<void>; back: () => void }) {
+function BankTab({
+  code,
+  token,
+  state,
+  refresh,
+  back,
+}: {
+  code: string
+  token: string | null
+  state: HostState
+  refresh: () => Promise<void>
+  back: () => void
+}) {
   const plan = state.host.plan
   const lobby = state.room.status === 'lobby'
   const [search, setSearch] = useState('')
@@ -766,19 +903,30 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
     if (saving) return
     setSaving(true)
     try {
-      await api('/api/room/'+code+'/host', {method:'POST',hostToken:token,body:{action:'plan', ...plan,...patch}})
+      await api('/api/room/' + code + '/host', {
+        method: 'POST',
+        hostToken: token,
+        body: { action: 'plan', ...plan, ...patch },
+      })
       await refresh()
-      if (patch.next && !patch.mode) { back(); window.scrollTo(0,0) }
-    } catch(e) { toast.error((e as Error).message); await refresh() }
-    finally { setSaving(false) }
+      if (patch.next && !patch.mode) {
+        back()
+        window.scrollTo(0, 0)
+      }
+    } catch (e) {
+      toast.error((e as Error).message)
+      await refresh()
+    } finally {
+      setSaving(false)
+    }
   }
-  function move(i:number, by:number) {
+  function move(i: number, by: number) {
     const queue = plan.queue.slice()
-    queue.splice(i+by,0,queue.splice(i,1)[0])
-    change({queue})
+    queue.splice(i + by, 0, queue.splice(i, 1)[0])
+    change({ queue })
   }
-  function toggle(ids:string[],id:string) {
-    return ids.includes(id) ? ids.filter(x=>x!==id) : [...ids,id]
+  function toggle(ids: string[], id: string) {
+    return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
   }
   const [items, setItems] = useState<BankQuestion[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -818,7 +966,11 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
       if (category && category !== q.category) continue
       if (stars && !plan.favorites.includes(q.id)) continue
       if (selectedOnly && plan.mode === 'selected' && !plan.queue.includes(q.id)) continue
-      if (search.trim() && !(q.prompt+' '+q.answer).toLowerCase().includes(search.trim().toLowerCase())) continue
+      if (
+        search.trim() &&
+        !(q.prompt + ' ' + q.answer).toLowerCase().includes(search.trim().toLowerCase())
+      )
+        continue
       if (onlyUnverified && q.verified) continue
       m.get(q.category)?.push(q)
     }
@@ -829,9 +981,17 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
     if (!editing) return
     try {
       if (editing.id) {
-        await api(`/api/room/${code}/bank?id=${editing.id}`, { method: 'PUT', body: editing.draft, hostToken: token })
+        await api(`/api/room/${code}/bank?id=${editing.id}`, {
+          method: 'PUT',
+          body: editing.draft,
+          hostToken: token,
+        })
       } else {
-        await api(`/api/room/${code}/bank`, { method: 'POST', body: editing.draft, hostToken: token })
+        await api(`/api/room/${code}/bank`, {
+          method: 'POST',
+          body: editing.draft,
+          hostToken: token,
+        })
       }
       toast.success('Question saved')
       setEditing(null)
@@ -861,39 +1021,93 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
   }
 
   if (err) return <p className="card-panel p-4 text-primary">{err}</p>
-  if (!items) return <div className="card-panel h-64 animate-pulse motion-reduce:animate-none" aria-busy />
+  if (!items)
+    return <div className="card-panel h-64 animate-pulse motion-reduce:animate-none" aria-busy />
 
   return (
     <div className="space-y-5">
       <section className="marquee p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap justify-between items-center gap-2">
           <h2 className="font-display text-primary text-xl">Question mode</h2>
-          <Button variant="outline" disabled={saving} onClick={back}>Return to game</Button>
+          <Button variant="outline" disabled={saving} onClick={back}>
+            Return to game
+          </Button>
         </div>
         <div className="grid gap-2 sm:grid-cols-3">
-          {(Object.keys(modes) as Plan['mode'][]).map(mode=>
-            <Button key={mode} variant={mode===plan.mode?'default':'outline'} aria-pressed={mode===plan.mode}
-              disabled={saving || !lobby} onClick={()=>{if(mode!==plan.mode)change({mode,next:null})}}>{modes[mode]}</Button>)}
+          {(Object.keys(modes) as Plan['mode'][]).map((mode) => (
+            <Button
+              key={mode}
+              variant={mode === plan.mode ? 'default' : 'outline'}
+              aria-pressed={mode === plan.mode}
+              disabled={saving || !lobby}
+              onClick={() => {
+                if (mode !== plan.mode) change({ mode, next: null })
+              }}
+            >
+              {modes[mode]}
+            </Button>
+          ))}
         </div>
-        <p className="text-sm">{plan.mode==='random'?'The game draws unused questions across all seven categories.':plan.mode==='choice'?'Pick the first question here. After each reveal, choose the next one from Game.':'Check up to 30 questions. Use the arrows to arrange them. The last round is worth double.'} {!lobby && 'Mode and order are locked during play.'}</p>
-        {plan.mode==='selected' && plan.queue.length>0 && <ol className="space-y-1 max-h-72 overflow-auto">
-          {plan.queue.map((id,i)=><li key={id} className="flex items-center gap-2 rounded bg-black/30 px-2 py-1 text-sm">
-            <strong className="text-primary">{i+1}</strong>
-            <span className="flex-1">{items.find(q=>q.id===id)?.prompt}</span>
-            {lobby && <>
-              <Button variant="ghost" size="icon-sm" disabled={saving||i===0} aria-label={'Move round '+(i+1)+' up'} onClick={()=>move(i,-1)}><ArrowUp/></Button>
-              <Button variant="ghost" size="icon-sm" disabled={saving||i===plan.queue.length-1} aria-label={'Move round '+(i+1)+' down'} onClick={()=>move(i,1)}><ArrowDown/></Button>
-              <Button variant="ghost" size="icon-sm" disabled={saving} aria-label={'Remove round '+(i+1)} onClick={()=>change({queue:toggle(plan.queue,id)})}><X/></Button>
-            </>}
-          </li>)}
-        </ol>}
+        <p className="text-sm">
+          {plan.mode === 'random'
+            ? 'The game draws unused questions across all seven categories.'
+            : plan.mode === 'choice'
+              ? 'Pick the first question here. After each reveal, choose the next one from Game.'
+              : 'Check up to 30 questions. Use the arrows to arrange them. The last round is worth double.'}{' '}
+          {!lobby && 'Mode and order are locked during play.'}
+        </p>
+        {plan.mode === 'selected' && plan.queue.length > 0 && (
+          <ol className="space-y-1 max-h-72 overflow-auto">
+            {plan.queue.map((id, i) => (
+              <li
+                key={id}
+                className="flex items-center gap-2 rounded bg-black/30 px-2 py-1 text-sm"
+              >
+                <strong className="text-primary">{i + 1}</strong>
+                <span className="flex-1">{items.find((q) => q.id === id)?.prompt}</span>
+                {lobby && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={saving || i === 0}
+                      aria-label={'Move round ' + (i + 1) + ' up'}
+                      onClick={() => move(i, -1)}
+                    >
+                      <ArrowUp />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={saving || i === plan.queue.length - 1}
+                      aria-label={'Move round ' + (i + 1) + ' down'}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ArrowDown />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={saving}
+                      aria-label={'Remove round ' + (i + 1)}
+                      onClick={() => change({ queue: toggle(plan.queue, id) })}
+                    >
+                      <X />
+                    </Button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
       <div className="card-panel p-4 flex flex-wrap items-center gap-3 justify-between">
         <div>
           <h2 className="font-display text-primary text-xl">Question bank (private to you)</h2>
           <p className="text-sm text-muted-foreground">
-            {items.length} questions · {items.filter((q) => !q.verified).length} unverified. Check each fact against
-            its source note, then flip “Verified”. Players and the TV never see this list.
+            {items.length} questions · {items.filter((q) => !q.verified).length} unverified. Check
+            each fact against its source note, then flip “Verified”. Players and the TV never see
+            this list.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -909,17 +1123,49 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
 
       <div className="sticky top-0 z-10 rounded-xl border border-border bg-background p-3 shadow-lg space-y-2">
         <div className="flex flex-wrap gap-2">
-          <Input type="search" className="min-w-36 flex-1" placeholder="Search questions and answers" aria-label="Search questions and answers" value={search} onChange={e=>setSearch(e.target.value)}/>
-          <select aria-label="Filter by category" className="rounded-md border bg-background text-sm px-2 h-9" value={category} onChange={e=>setCategory(e.target.value)}>
-            <option value="">All categories</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}
+          <Input
+            type="search"
+            className="min-w-36 flex-1"
+            placeholder="Search questions and answers"
+            aria-label="Search questions and answers"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select
+            aria-label="Filter by category"
+            className="rounded-md border bg-background text-sm px-2 h-9"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">All categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
           </select>
-          <Button variant={stars?'default':'outline'} aria-pressed={stars} onClick={()=>setStars(!stars)}><Star/> Favorites ({plan.favorites.length})</Button>
+          <Button
+            variant={stars ? 'default' : 'outline'}
+            aria-pressed={stars}
+            onClick={() => setStars(!stars)}
+          >
+            <Star /> Favorites ({plan.favorites.length})
+          </Button>
         </div>
         <div className="flex flex-wrap gap-3 items-center text-sm" aria-live="polite">
           <span>{Array.from(grouped.values()).flat().length} results</span>
-          {plan.mode==='selected' && <label className="text-primary font-semibold"><input type="checkbox" checked={selectedOnly} onChange={e=>setSelectedOnly(e.target.checked)}/> Show selected ({plan.queue.length}/30)</label>}
-          <span className="text-muted-foreground">{saving?'Saving…':'Saved in this room'}</span>
-          <button className="ml-auto underline" onClick={()=>window.scrollTo(0,0)}>Back to top</button>
+          {plan.mode === 'selected' && (
+            <label className="text-primary font-semibold">
+              <input
+                type="checkbox"
+                checked={selectedOnly}
+                onChange={(e) => setSelectedOnly(e.target.checked)}
+              />{' '}
+              Show selected ({plan.queue.length}/30)
+            </label>
+          )}
+          <span className="text-muted-foreground">{saving ? 'Saving…' : 'Saved in this room'}</span>
+          <button className="ml-auto underline" onClick={() => window.scrollTo(0, 0)}>
+            Back to top
+          </button>
         </div>
       </div>
       {CATEGORIES.map((cat) => {
@@ -937,24 +1183,68 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
                 {list.map((q) => (
                   <li key={q.id} className="card-panel p-3 space-y-1">
                     <div className="flex items-start gap-2">
-                      {plan.mode==='selected' && <input className="size-5 mt-1 accent-amber-400" type="checkbox" aria-label={'Select '+q.prompt} checked={plan.queue.includes(q.id)} disabled={saving||!lobby||(!plan.queue.includes(q.id)&&plan.queue.length>=30)} onChange={()=>change({queue:toggle(plan.queue,q.id)})}/>}
+                      {plan.mode === 'selected' && (
+                        <input
+                          className="size-5 mt-1 accent-amber-400"
+                          type="checkbox"
+                          aria-label={'Select ' + q.prompt}
+                          checked={plan.queue.includes(q.id)}
+                          disabled={
+                            saving ||
+                            !lobby ||
+                            (!plan.queue.includes(q.id) && plan.queue.length >= 30)
+                          }
+                          onChange={() => change({ queue: toggle(plan.queue, q.id) })}
+                        />
+                      )}
                       <p className="flex-1 font-semibold">{q.prompt}</p>
-                      <Button size="icon-sm" variant="ghost" aria-label={'Favorite '+q.prompt} aria-pressed={plan.favorites.includes(q.id)} disabled={saving} onClick={()=>change({favorites:toggle(plan.favorites,q.id)})}><Star className={plan.favorites.includes(q.id)?'fill-primary text-primary':''}/></Button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={'Favorite ' + q.prompt}
+                        aria-pressed={plan.favorites.includes(q.id)}
+                        disabled={saving}
+                        onClick={() => change({ favorites: toggle(plan.favorites, q.id) })}
+                      >
+                        <Star
+                          className={
+                            plan.favorites.includes(q.id) ? 'fill-primary text-primary' : ''
+                          }
+                        />
+                      </Button>
                       {q.used && <span className="rounded bg-black/30 px-1.5 text-xs">played</span>}
                     </div>
                     <p className="text-sm">
                       <span className="text-muted-foreground">Answer:</span> {q.answer}
                     </p>
-                    {plan.mode==='choice' && !q.used && state.room.currentRound<state.room.totalRounds && state.room.status!=='finished' &&
-                      <Button size="sm" disabled={saving} variant={plan.next===q.id?'secondary':'outline'} onClick={()=>change({next:plan.next===q.id?null:q.id})}>{plan.next===q.id?'Unselect': 'Use for round '+(state.room.currentRound+1)}</Button>}
-                    {q.sourceNote && <p className="text-xs text-muted-foreground">Source: {q.sourceNote}</p>}
+                    {plan.mode === 'choice' &&
+                      !q.used &&
+                      state.room.currentRound < state.room.totalRounds &&
+                      state.room.status !== 'finished' && (
+                        <Button
+                          size="sm"
+                          disabled={saving}
+                          variant={plan.next === q.id ? 'secondary' : 'outline'}
+                          onClick={() => change({ next: plan.next === q.id ? null : q.id })}
+                        >
+                          {plan.next === q.id
+                            ? 'Unselect'
+                            : 'Use for round ' + (state.room.currentRound + 1)}
+                        </Button>
+                      )}
+                    {q.sourceNote && (
+                      <p className="text-xs text-muted-foreground">Source: {q.sourceNote}</p>
+                    )}
                     <div className="flex items-center gap-2 pt-1">
                       <Switch
                         id={`v-${q.id}`}
                         checked={q.verified}
                         onCheckedChange={(v) => toggleVerified(q, v)}
                       />
-                      <Label htmlFor={`v-${q.id}`} className={cn('text-xs', q.verified ? 'text-accent' : 'text-primary')}>
+                      <Label
+                        htmlFor={`v-${q.id}`}
+                        className={cn('text-xs', q.verified ? 'text-accent' : 'text-primary')}
+                      >
                         {q.verified ? 'Verified' : 'Needs checking'}
                       </Label>
                       <span className="flex-1" />
@@ -977,7 +1267,12 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
                       >
                         <Pencil />
                       </Button>
-                      <Button size="icon-sm" variant="ghost" aria-label={`Delete ${q.prompt}`} onClick={() => setToDelete(q)}>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={`Delete ${q.prompt}`}
+                        onClick={() => setToDelete(q)}
+                      >
                         <Trash2 />
                       </Button>
                     </div>
@@ -993,7 +1288,9 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editing?.id ? 'Edit question' : 'New question'}</DialogTitle>
-            <DialogDescription>Write the real answer the way a player might phrase it.</DialogDescription>
+            <DialogDescription>
+              Write the real answer the way a player might phrase it.
+            </DialogDescription>
           </DialogHeader>
           {editing && (
             <form
@@ -1007,13 +1304,17 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
                 <Label htmlFor="q-cat">Category</Label>
                 <Select
                   value={editing.draft.category}
-                  onValueChange={(v) => setEditing({ ...editing, draft: { ...editing.draft, category: v as Category } })}
+                  onValueChange={(v) =>
+                    setEditing({ ...editing, draft: { ...editing.draft, category: v as Category } })
+                  }
                 >
                   <SelectTrigger id="q-cat">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {CATEGORIES.filter(c => c !== 'Mystery Movie Posters' || editing.draft.category === c).map((c) => (
+                    {CATEGORIES.filter(
+                      (c) => c !== 'Mystery Movie Posters' || editing.draft.category === c,
+                    ).map((c) => (
                       <SelectItem key={c} value={c}>
                         {c}
                       </SelectItem>
@@ -1024,21 +1325,27 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
               <div className="space-y-1.5">
                 <Label htmlFor="q-prompt">Prompt shown to players</Label>
                 <Input
-                  id="q-prompt" readOnly={editing.draft.category === "Mystery Movie Posters"}
+                  id="q-prompt"
+                  readOnly={editing.draft.category === 'Mystery Movie Posters'}
                   required
                   maxLength={200}
                   value={editing.draft.prompt}
-                  onChange={(e) => setEditing({ ...editing, draft: { ...editing.draft, prompt: e.target.value } })}
+                  onChange={(e) =>
+                    setEditing({ ...editing, draft: { ...editing.draft, prompt: e.target.value } })
+                  }
                 />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="q-answer">Real answer</Label>
                 <Input
-                  id="q-answer" readOnly={editing.draft.category === "Mystery Movie Posters"}
+                  id="q-answer"
+                  readOnly={editing.draft.category === 'Mystery Movie Posters'}
                   required
                   maxLength={200}
                   value={editing.draft.answer}
-                  onChange={(e) => setEditing({ ...editing, draft: { ...editing.draft, answer: e.target.value } })}
+                  onChange={(e) =>
+                    setEditing({ ...editing, draft: { ...editing.draft, answer: e.target.value } })
+                  }
                 />
               </div>
               <div className="space-y-1.5">
@@ -1048,14 +1355,21 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
                   maxLength={600}
                   rows={3}
                   value={editing.draft.sourceNote}
-                  onChange={(e) => setEditing({ ...editing, draft: { ...editing.draft, sourceNote: e.target.value } })}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      draft: { ...editing.draft, sourceNote: e.target.value },
+                    })
+                  }
                 />
               </div>
               <div className="flex items-center gap-2">
                 <Switch
                   id="q-ver"
                   checked={editing.draft.verified}
-                  onCheckedChange={(v) => setEditing({ ...editing, draft: { ...editing.draft, verified: v } })}
+                  onCheckedChange={(v) =>
+                    setEditing({ ...editing, draft: { ...editing.draft, verified: v } })
+                  }
                 />
                 <Label htmlFor="q-ver">I’ve verified this fact</Label>
               </div>
@@ -1074,7 +1388,9 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete “{toDelete?.prompt}”?</DialogTitle>
-            <DialogDescription>Rounds already played keep their copy of this question.</DialogDescription>
+            <DialogDescription>
+              Rounds already played keep their copy of this question.
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setToDelete(null)}>
@@ -1085,7 +1401,10 @@ function BankTab({ code, token, state, refresh, back }: { code: string; token: s
               onClick={async () => {
                 if (!toDelete) return
                 try {
-                  await api(`/api/room/${code}/bank?id=${toDelete.id}`, { method: 'DELETE', hostToken: token })
+                  await api(`/api/room/${code}/bank?id=${toDelete.id}`, {
+                    method: 'DELETE',
+                    hostToken: token,
+                  })
                   toast.success('Deleted')
                   load()
                 } catch (e) {

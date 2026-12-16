@@ -26,13 +26,23 @@ export function RoundHeader({
         )}
       </div>
       {round.poster && (
-        <img src={round.poster} className="mx-auto max-h-[38vh] rounded-lg shadow-lg"
-          alt={round.reveal ? round.prompt : 'Mystery movie artwork without lettering'} />
+        <img
+          src={round.poster}
+          className="mx-auto max-h-[38vh] rounded-lg shadow-lg"
+          alt={round.reveal ? round.prompt : 'Mystery movie artwork without lettering'}
+        />
       )}
-      <h2 className={cn('font-display gold-text break-words', large ? 'text-5xl md:text-7xl' : 'text-3xl')}>
+      <h2
+        className={cn(
+          'font-display gold-text break-words',
+          large ? 'text-5xl md:text-7xl' : 'text-3xl',
+        )}
+      >
         {round.prompt}
       </h2>
-      <p className={cn('text-muted-foreground', large ? 'text-2xl' : 'text-base')}>{round.question}</p>
+      <p className={cn('text-muted-foreground', large ? 'text-2xl' : 'text-base')}>
+        {round.question}
+      </p>
     </div>
   )
 }
