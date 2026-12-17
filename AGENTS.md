@@ -69,7 +69,11 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   `public/wilder-avatars.avif`). `players.profile_key` is NULL for guests/bots and unique per room. Join
   accepts `{ profile }` or `{ name }`; guests can't type a profile name. Render with
   `components/game/Avatar.tsx` (background-size 300%, positions 0/50/100%). Author/voter tags exist only in
-  `reveal`. The host token is separate from any player seat.
+  `reveal`. Avatars rotate through the portrait sets in `AVATAR_THEMES`
+  (`components/game/avatar-themes.ts`): the original sprite plus 10 themed 3×3 WebP sprites in
+  `public/avatars/` (same `PROFILES` order, 192 px tiles). The theme comes from the wall clock (6 s each),
+  so every screen matches; a set only shows once loaded, and reduced-motion users keep the original.
+  The host token is separate from any player seat.
 - Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
   falling back to any unused question. The last round (`totalRounds`) is double points.
 - **Question plan** (`rooms.question_plan`, type `QuestionPlan`): `random`, `selected` (ordered `queue`,

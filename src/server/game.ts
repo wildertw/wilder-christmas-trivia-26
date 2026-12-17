@@ -668,20 +668,34 @@ export async function submitAnswer(code: string, token: string | null, body: unk
     const exact = movie
       ? matchesMovie(round.prompt, input.title!, input.text)
       : normalized === normalizeAnswer(round.answer)
-    await q
-      .insert(submissions)
-      .values({
-        roundId: round.id,
-        playerId: player.id,
-        text,
-        normalized,
-        isCorrect: exact,
-        autoMatch: exact,
-      })
-      .onConflictDoUpdate({
-        target: [submissions.roundId, submissions.playerId],
-        set: { text, normalized, isCorrect: exact, autoMatch: exact, createdAt: new Date() },
-      })
+    const [previous] = await q
+      .select({ normalized: submissions.normalized, isCorrect: submissions.isCorrect })
+      .from(submissions)
+      .where(and(eq(submissions.roundId, round.id), eq(submissions.playerId, player.id)))
+    if (previous && previous.normalized === normalized) {
+      // Same answer again (a retry or a re-confirm): keep the host's approval and the
+      // original submit time. Only the exact wording is refreshed.
+      await q
+        .update(submissions)
+        .set({ text, isCorrect: previous.isCorrect || exact, autoMatch: exact })
+        .where(and(eq(submissions.roundId, round.id), eq(submissions.playerId, player.id)))
+    } else {
+      // New answer: a host approval of the old words no longer applies.
+      await q
+        .insert(submissions)
+        .values({
+          roundId: round.id,
+          playerId: player.id,
+          text,
+          normalized,
+          isCorrect: exact,
+          autoMatch: exact,
+        })
+        .onConflictDoUpdate({
+          target: [submissions.roundId, submissions.playerId],
+          set: { text, normalized, isCorrect: exact, autoMatch: exact, createdAt: new Date() },
+        })
+    }
     await maybeFinishBluffing(q, room, round)
     await touchRoom(q, room)
     return { ok: true }

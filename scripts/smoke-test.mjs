@@ -575,11 +575,50 @@ async function main() {
   ok(ashleys.length === 1, `room never has two Ashleys (${ashleys.length})`)
 
   await removedAuthor()
+  await resubmitKeepsApproval()
   await fairness(false)
   await fairness(true)
 
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
   process.exit(failures ? 1 : 0)
+}
+
+/**
+ * The host approves an answer while answers are still open. Sending the same answer again (a retry
+ * or a re-confirm) must keep the approval; changing the answer must clear it.
+ */
+async function resubmitKeepsApproval() {
+  console.log('\nResubmitting after a host approval')
+  const c = (await call('POST', '/api/rooms', { body: {} })).data
+  const R = `/api/room/${c.code}`
+  const p = {}
+  for (const n of ['Annie', 'Bobby', 'Cally'])
+    p[n] = (await call('POST', `${R}/join`, { body: { name: n } })).data
+  await hostDo(R, c.hostToken, { action: 'start' })
+  const s = (await call('GET', `${R}/state`)).data
+  const movie = s.round.category === 'Mystery Movie Posters'
+  const submit = (text) =>
+    call('POST', `${R}/submit`, {
+      player: p.Annie.playerToken,
+      body: movie ? { title: 'Close Enough', text } : { text },
+    })
+  const annie = async () =>
+    (await call('GET', `${R}/host`, { host: c.hostToken })).data.host.submissions.find(
+      (x) => x.playerName === 'Annie',
+    )
+  // Bobby and Cally never answer, so the round stays open.
+  await submit('Pretty much the right idea')
+  const first = await annie()
+  await hostDo(R, c.hostToken, { action: 'setCorrect', submissionId: first.id, isCorrect: true })
+  const again = await submit('pretty much the RIGHT idea!')
+  const kept = await annie()
+  ok(again.status === 200 && kept.isCorrect, 'same answer resent → host approval kept')
+  await submit('Something else entirely')
+  const changed = await annie()
+  ok(
+    !changed.isCorrect && changed.text.includes('Something else'),
+    'changed answer → approval cleared',
+  )
 }
 
 /**
