@@ -73,6 +73,10 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   (`components/game/avatar-themes.ts`): the original sprite plus 10 themed 3×3 WebP sprites in
   `public/avatars/` (same `PROFILES` order, 192 px tiles). The theme comes from the wall clock (6 s each),
   so every screen matches; a set only shows once loaded, and reduced-motion users keep the original.
+  `Avatar` also takes `theme` (pin one set) and `themeOffset` (shift ahead, still rotating; an unloaded
+  set falls back to the original). `components/game/FamilyGallery.tsx` uses them: `FamilyCast` (home
+  page, guest lobby; everyone in a different set) and `ThemeGallery` (a player's lobby; one person in
+  every set, labeled from `AVATAR_THEME_NAMES`).
   The host token is separate from any player seat.
 - Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
   falling back to any unused question. The last round (`totalRounds`) is double points.
