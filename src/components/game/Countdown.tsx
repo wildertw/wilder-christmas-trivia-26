@@ -7,11 +7,13 @@ export function Countdown({
   pausedRemainingMs,
   clockOffset,
   size = 'md',
+  className,
 }: {
   endsAt: string | null
   pausedRemainingMs: number | null
   clockOffset: number
   size?: 'md' | 'lg'
+  className?: string
 }) {
   const { seconds, paused } = useCountdown(endsAt, pausedRemainingMs, clockOffset)
   if (seconds == null) return null
@@ -30,6 +32,7 @@ export function Countdown({
           : urgent
             ? 'border-secondary bg-secondary text-secondary-foreground animate-pulse motion-reduce:animate-none'
             : 'border-primary text-primary',
+        className,
       )}
     >
       {paused ? (

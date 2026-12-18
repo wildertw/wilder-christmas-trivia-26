@@ -16,6 +16,8 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
   // Keep the locked ballot order and letters. (Sorting the truth to the top made it look
   // like the answer was always "A".)
   const options = r.options
+  // Same idea as the ballot: tighten the TV cards when there are many answers.
+  const dense = large && options.length > 6
   return (
     <div className="space-y-4">
       <div className="answer-card p-4 pop-in">
@@ -30,17 +32,30 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
           </div>
         )}
       </div>
-      <ul className={cn('grid gap-3', large && 'md:grid-cols-2')}>
+      <ul
+        className={cn(
+          'grid',
+          dense ? 'gap-2' : 'gap-3',
+          large && 'md:grid-cols-2',
+          large && options.length > 8 && '2xl:grid-cols-3',
+        )}
+      >
         {options.map((o, i) => (
           <li
             key={o.id}
             style={{ animationDelay: `${i * 90}ms` }}
             className={cn(
-              'card-panel p-3 pop-in',
+              'card-panel pop-in',
+              dense ? 'p-2.5' : 'p-3',
               o.isTruth && 'border-primary bg-primary/15 ring-2 ring-primary',
             )}
           >
-            <p className={cn('font-semibold', large ? 'text-2xl' : 'text-base')}>
+            <p
+              className={cn(
+                'font-semibold',
+                large ? (dense ? 'text-xl' : 'text-2xl') : 'text-base',
+              )}
+            >
               <span className="font-display text-primary mr-2">{ballotLetter(i)}</span>
               {o.isTruth && (
                 <CheckCircle2 className="inline size-5 mr-1 text-primary" aria-hidden />

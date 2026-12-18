@@ -53,9 +53,9 @@ export function normalizeCode(code: string): string {
   return c
 }
 
-export async function readJson(request: Request): Promise<unknown> {
+export async function readJson(request: Request, maxBytes = 64_000): Promise<unknown> {
   const len = Number(request.headers.get('content-length') ?? 0)
-  if (len > 64_000) throw new HttpError(413, 'Request too large')
+  if (len > maxBytes) throw new HttpError(413, 'Request too large')
   try {
     return await request.json()
   } catch {

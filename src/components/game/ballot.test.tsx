@@ -23,6 +23,16 @@ describe('BallotBoard', () => {
   })
 })
 
+describe('BallotBoard on the TV', () => {
+  it('keeps every letter for a big party', () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({ id: `o${i}`, text: `Answer ${i}` }))
+    render(<BallotBoard ballot={many} large />)
+    const items = within(screen.getByRole('list', { name: 'Ballot' })).getAllByRole('listitem')
+    expect(items).toHaveLength(10)
+    expect(items[9].textContent).toBe('JAnswer 9')
+  })
+})
+
 describe('RevealBoard', () => {
   it('keeps ballot order and letters instead of moving the truth to the top', () => {
     const round = {
