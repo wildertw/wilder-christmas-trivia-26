@@ -43,26 +43,42 @@ function TvPage() {
   const { room, round } = state
   // Once the ballot is up, shrink the question so all the answers fit on a 1080p TV.
   const compact = !!round && ['read', 'vote', 'reveal'].includes(round.phase)
+  // While players write answers (or the host checks them), use the whole screen for the question.
+  const hero = !!round && ['bluff', 'review'].includes(round.phase)
+  // Before round 1 the leaderboard is all ties at 0 and the QR is already big, so the lobby gets the full width.
+  const inLobby = room.status === 'lobby' || !round
   return (
     <div className="min-h-svh flex flex-col">
       {room.demo && <DemoBanner />}
       <Bulbs />
-      <div className="flex-1 grid gap-6 p-6 lg:grid-cols-[1fr_22rem] xl:p-10">
-        <main className="min-w-0">
-          {room.status === 'lobby' || !round ? (
+      <div className={cn('flex-1 grid gap-6 p-6 xl:p-10', !inLobby && 'lg:grid-cols-[1fr_22rem]')}>
+        <main className={cn('min-w-0', (hero || inLobby) && 'flex flex-col justify-center')}>
+          {inLobby ? (
             <Lobby state={state} url={url} />
           ) : room.status === 'finished' ? (
             <Finale state={state} />
           ) : (
-            <div className={compact ? 'space-y-4' : 'space-y-6'}>
-              <RoundHeader round={round} totalRounds={room.totalRounds} large compact={compact} />
+            <div className={compact ? 'space-y-4' : hero ? 'space-y-10' : 'space-y-6'}>
+              <RoundHeader
+                round={round}
+                totalRounds={room.totalRounds}
+                large
+                compact={compact}
+                hero={hero}
+              />
               <div className="flex justify-center">
                 <Countdown
                   endsAt={round.endsAt}
                   pausedRemainingMs={round.pausedRemainingMs}
                   clockOffset={clockOffset}
                   size="lg"
-                  className={compact ? 'px-4 py-1 text-4xl md:text-5xl' : undefined}
+                  className={
+                    compact
+                      ? 'px-4 py-1 text-4xl md:text-5xl'
+                      : hero
+                        ? 'px-8 py-3 text-7xl md:text-8xl'
+                        : undefined
+                  }
                 />
               </div>
               {round.phase === 'bluff' && (
@@ -109,30 +125,38 @@ function TvPage() {
             </div>
           )}
         </main>
-        <aside className="space-y-4">
-          <div className="card-panel p-4 flex items-center gap-4">
-            <QrCode value={url} size={120} label={`QR code to join room ${room.code}`} />
-            <div>
-              <p className="text-sm text-muted-foreground">Join at</p>
-              <p className="text-sm break-all">
-                {url.replace(/^https?:\/\//, '').replace(/\/play\/.*/, '')}
-              </p>
-              <p className="font-display text-4xl text-primary tracking-widest">{room.code}</p>
+        {!inLobby && (
+          <aside className="space-y-4">
+            <div className="card-panel p-4 flex items-center gap-4">
+              <QrCode value={url} size={120} label={`QR code to join room ${room.code}`} />
+              <div>
+                <p className="text-sm text-muted-foreground">Join at</p>
+                <p className="text-sm break-all">
+                  {url.replace(/^https?:\/\//, '').replace(/\/play\/.*/, '')}
+                </p>
+                <p className="font-display text-4xl text-primary tracking-widest">{room.code}</p>
+              </div>
             </div>
-          </div>
-          <Leaderboard players={state.players} large />
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full"
-            onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}
-          >
-            <Maximize aria-hidden /> Full screen
-          </Button>
-        </aside>
+            <Leaderboard players={state.players} large />
+            <FullScreenButton className="w-full" />
+          </aside>
+        )}
       </div>
       <Bulbs />
     </div>
+  )
+}
+
+function FullScreenButton({ className }: { className?: string }) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={className}
+      onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}
+    >
+      <Maximize aria-hidden /> Full screen
+    </Button>
   )
 }
 
@@ -168,6 +192,15 @@ function Lobby({ state, url }: { state: GameState; url: string }) {
             <li className="text-xl text-muted-foreground">Waiting for the first player…</li>
           )}
         </ul>
+        {state.players.length > 0 && (
+          <p className="text-center font-display text-3xl text-primary" role="status">
+            {state.players.length} {state.players.length === 1 ? 'player' : 'players'} in · waiting
+            for the host to start
+          </p>
+        )}
+        <div className="flex justify-center">
+          <FullScreenButton />
+        </div>
       </div>
     </div>
   )
@@ -196,7 +229,7 @@ function WhoIsDone({
           <li
             key={p.id}
             className={cn(
-              'inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-5 text-xl font-semibold border-2',
+              'inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-5 text-2xl font-semibold border-2',
               done.has(p.id)
                 ? 'bg-accent text-accent-foreground border-accent'
                 : 'border-border opacity-70',

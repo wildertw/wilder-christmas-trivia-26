@@ -50,13 +50,12 @@ import {
 import { Avatar } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
 import { Countdown } from '@/components/game/Countdown'
-import { Leaderboard } from '@/components/game/Leaderboard'
 import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader, phaseLabel } from '@/components/game/RoundHeader'
 import { DemoBanner } from '@/components/game/ShowTitle'
 import { api, consumeHashParam, joinUrl, tokens, useOrigin, useRoomPoll } from '@/lib/api'
-import { CATEGORIES, type Category } from '@/lib/game-logic'
+import { CATEGORIES, rankPlayers, type Category } from '@/lib/game-logic'
 import type { BankQuestion, HostState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -149,7 +148,7 @@ function HostPage() {
       )}
       <main className="mx-auto max-w-content px-4 sm:px-6 py-6">
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="mb-4 bg-black/30 max-w-full [&>button]:px-1 sm:[&>button]:px-3 [&>button]:text-xs sm:[&>button]:text-sm">
+          <TabsList className="mb-4 h-auto w-full sm:w-auto bg-black/30 [&>button]:min-h-10 [&>button]:px-2 sm:[&>button]:px-3 [&>button]:text-sm">
             <TabsTrigger value="game">Game</TabsTrigger>
             <TabsTrigger value="bank">
               Question bank
@@ -570,7 +569,6 @@ function GameTab({
 
       <aside className="space-y-4">
         <PlayersPanel state={state} code={code} run={run} />
-        <Leaderboard players={state.players} />
       </aside>
     </div>
   )
@@ -775,12 +773,25 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
   const [link, setLink] = useState<{ name: string; url: string } | null>(null)
   const [remove, setRemove] = useState<{ id: string; name: string } | null>(null)
   const [relink, setRelink] = useState<{ id: string; name: string } | null>(null)
+  // Before the first round everyone has 0, so keep join order; once it starts, rank by score.
+  const started = state.room.status !== 'lobby'
+  const rows = started ? rankPlayers(state.players) : state.players.map((p) => ({ ...p, place: 0 }))
   return (
     <section className="card-panel p-4" aria-label="Players">
-      <h2 className="font-display text-lg text-primary mb-2">Players ({state.players.length})</h2>
+      <h2 className="font-display text-lg text-primary mb-2">
+        {started ? 'Players & scores' : 'Players'} ({state.players.length})
+      </h2>
       <ul className="space-y-1">
-        {state.players.map((p) => (
+        {rows.map((p) => (
           <li key={p.id} className="flex items-center gap-2 rounded bg-black/15 px-2 py-1">
+            {started && (
+              <span
+                className="w-5 shrink-0 text-center font-display text-primary"
+                aria-label={`place ${p.place}`}
+              >
+                {p.place}
+              </span>
+            )}
             <span
               className={cn('size-2 rounded-full', p.online ? 'bg-accent' : 'bg-muted-foreground')}
               aria-label={p.online ? 'online' : 'away'}
@@ -793,9 +804,12 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
               )}
               {p.isBot && <Bot className="inline size-3.5 ml-1" aria-label="demo bot" />}
             </span>
+            {started && (
+              <span className="shrink-0 font-display text-primary tabular-nums">{p.score}</span>
+            )}
             {!p.isBot && (
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 aria-label={`Make a rejoin link for ${p.name}`}
                 title="Rejoin link (new phone)"
@@ -805,7 +819,7 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
               </Button>
             )}
             <Button
-              size="icon-sm"
+              size="icon"
               variant="ghost"
               aria-label={`Remove ${p.name}`}
               title="Remove player"
