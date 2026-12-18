@@ -41,6 +41,8 @@ function TvPage() {
   }
 
   const { room, round } = state
+  // Once the ballot is up, shrink the question so all the answers fit on a 1080p TV.
+  const compact = !!round && ['read', 'vote', 'reveal'].includes(round.phase)
   return (
     <div className="min-h-svh flex flex-col">
       {room.demo && <DemoBanner />}
@@ -52,14 +54,15 @@ function TvPage() {
           ) : room.status === 'finished' ? (
             <Finale state={state} />
           ) : (
-            <div className="space-y-6">
-              <RoundHeader round={round} totalRounds={room.totalRounds} large />
+            <div className={compact ? 'space-y-4' : 'space-y-6'}>
+              <RoundHeader round={round} totalRounds={room.totalRounds} large compact={compact} />
               <div className="flex justify-center">
                 <Countdown
                   endsAt={round.endsAt}
                   pausedRemainingMs={round.pausedRemainingMs}
                   clockOffset={clockOffset}
                   size="lg"
+                  className={compact ? 'px-4 py-1 text-4xl md:text-5xl' : undefined}
                 />
               </div>
               {round.phase === 'bluff' && (

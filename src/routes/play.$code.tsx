@@ -14,6 +14,14 @@ import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader } from '@/components/game/RoundHeader'
 import { DemoBanner } from '@/components/game/ShowTitle'
 import { api, consumeHashParam, tokens, useRoomPoll } from '@/lib/api'
+import {
+  awayKey,
+  isGuarded,
+  readSession,
+  signedOutKey,
+  useLeaveGuard,
+  writeSession,
+} from '@/lib/leave-guard'
 import { PROFILES, ballotLetter, rankPlayers, type ProfileKey } from '@/lib/game-logic'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -28,13 +36,22 @@ function PlayPage() {
   const code = rawCode.toUpperCase()
   const [token, setToken] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
+  const [hostHere, setHostHere] = useState(false)
+  const [signedOut, setSignedOut] = useState(false)
 
   useEffect(() => {
     const rejoin = consumeHashParam('rejoin')
-    if (rejoin) tokens.setPlayer(code, rejoin)
+    if (rejoin) {
+      tokens.setPlayer(code, rejoin)
+      writeSession(signedOutKey(code), null)
+      writeSession(awayKey(code), null)
+    }
     // One-time client-only read after hydration (localStorage + URL hash, see AGENTS.md).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(tokens.getPlayer(code))
+    // The host already sees the answer key, so a phone that also hosts isn't guarded.
+    setHostHere(!!tokens.getHost(code))
+    setSignedOut(readSession(signedOutKey(code)) === '1')
     setReady(true)
   }, [code])
 
@@ -42,6 +59,19 @@ function PlayPage() {
     ready ? `/api/room/${code}/state` : null,
     { playerToken: token },
   )
+
+  const guarded = isGuarded(state, token, hostHere)
+  useLeaveGuard(guarded, code, () => {
+    const t = tokens.getPlayer(code)
+    if (!t) return
+    // Forget the token here even if the request fails, so this phone can't keep playing.
+    void api(`/api/room/${code}/leave`, { method: 'POST', playerToken: t }).catch(() => {})
+    tokens.setPlayer(code, null)
+    writeSession(signedOutKey(code), '1')
+    setSignedOut(true)
+    setToken(null)
+    setTimeout(refresh, 300)
+  })
 
   // Token no longer valid (removed by host, or new game): forget it.
   useEffect(() => {
@@ -85,12 +115,26 @@ function PlayPage() {
   if (!state.me) {
     return (
       <Shell demo={state.room.demo}>
+        {signedOut && (
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border-2 border-secondary bg-secondary/30 p-4"
+          >
+            <p className="font-display text-lg">You were signed out</p>
+            <p className="text-sm">
+              You left the game page while answers or votes were open. Your points are safe. Ask the
+              host for a rejoin link to get back in.
+            </p>
+          </div>
+        )}
         <JoinForm
           code={code}
           state={state}
           refresh={refresh}
           onJoined={(t) => {
             tokens.setPlayer(code, t)
+            writeSession(signedOutKey(code), null)
+            setSignedOut(false)
             setToken(t)
             setTimeout(refresh, 50)
           }}
@@ -109,6 +153,12 @@ function PlayPage() {
       {error && error.status === 0 && (
         <p role="status" className="mb-3 rounded bg-secondary px-3 py-2 text-sm">
           {error.message}
+        </p>
+      )}
+      {guarded && (
+        <p className="mb-3 rounded bg-black/25 px-3 py-2 text-xs text-muted-foreground">
+          Stay on this page while answers and votes are open. Leaving for more than a few seconds
+          signs you out.
         </p>
       )}
       <PlayerGame
@@ -616,9 +666,14 @@ function VotePanel({
   refresh: () => void
 }) {
   const [busy, setBusy] = useState<string | null>(null)
+  // A tap only picks a letter; the vote is sent when the player confirms, so a slip can be fixed.
+  const [picked, setPicked] = useState<{ round: number; id: string } | null>(null)
   const me = state.me!
   const round = state.round!
   const readOnly = round.phase !== 'vote'
+  const ballot = round.ballot ?? []
+  const pickedIndex =
+    picked && picked.round === round.number ? ballot.findIndex((o) => o.id === picked.id) : -1
   if (me.isCorrect && !readOnly) {
     return (
       <Waiting
@@ -637,6 +692,7 @@ function VotePanel({
         playerToken: token,
       })
       toast.success('Vote locked in!')
+      setPicked(null)
       refresh()
     } catch (err) {
       toast.error((err as Error).message)
@@ -657,31 +713,36 @@ function VotePanel({
         </div>
       ) : (
         <p className="text-center font-medium">
-          {me.votedOptionId ? 'Your vote is locked in.' : 'Which one is the truth?'}
+          {me.votedOptionId
+            ? 'Your vote is locked in.'
+            : 'Which one is the truth? Tap a letter, then lock it in.'}
         </p>
       )}
       <ul className="space-y-2.5">
-        {(round.ballot ?? []).map((o, i) => {
+        {ballot.map((o, i) => {
           const own = me.ownOptionIds.includes(o.id)
           const chosen = me.votedOptionId === o.id
+          const selected = !me.votedOptionId && i === pickedIndex
           return (
             <li key={o.id}>
               <button
                 type="button"
                 disabled={readOnly || own || !!me.votedOptionId || !!busy}
                 aria-disabled={readOnly || own || undefined}
-                onClick={() => vote(o.id)}
-                aria-pressed={chosen}
+                onClick={() => setPicked({ round: round.number, id: o.id })}
+                aria-pressed={chosen || selected}
                 className={cn(
                   'w-full text-left rounded-lg border-2 p-4 transition-colors motion-reduce:transition-none flex gap-3 items-start',
                   'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring',
                   chosen
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : own
-                      ? 'border-dashed border-border bg-black/20 opacity-70'
-                      : readOnly
-                        ? 'border-border bg-card cursor-default'
-                        : 'border-border bg-card hover:bg-accent/30 active:scale-[0.99]',
+                    : selected
+                      ? 'border-primary bg-primary/20 ring-2 ring-primary'
+                      : own
+                        ? 'border-dashed border-border bg-black/20 opacity-70'
+                        : readOnly
+                          ? 'border-border bg-card cursor-default'
+                          : 'border-border bg-card hover:bg-accent/30 active:scale-[0.99]',
                   me.votedOptionId && !chosen && 'opacity-50',
                 )}
               >
@@ -700,6 +761,21 @@ function VotePanel({
           )
         })}
       </ul>
+      {!readOnly && !me.votedOptionId && (
+        <div className="sticky bottom-3 pt-1">
+          <Button
+            size="lg"
+            className="w-full font-display text-lg"
+            disabled={pickedIndex < 0 || !!busy}
+            onClick={() => pickedIndex >= 0 && vote(ballot[pickedIndex].id)}
+          >
+            {pickedIndex >= 0 ? `Lock in ${ballotLetter(pickedIndex)}` : 'Pick a letter first'}
+          </Button>
+          <p className="mt-1 text-center text-xs text-muted-foreground">
+            You can change your pick until you lock it in. Votes can’t be changed after that.
+          </p>
+        </div>
+      )}
     </div>
   )
 }

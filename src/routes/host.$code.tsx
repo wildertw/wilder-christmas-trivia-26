@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   ArrowUp,
@@ -9,6 +9,7 @@ import {
   BadgeCheck,
   Bot,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
@@ -22,6 +23,7 @@ import {
   ShieldAlert,
   Timer,
   Trash2,
+  Upload,
   UserX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -302,6 +304,28 @@ function GameTab({
         ? { action: 'startVoting', round: round.number }
         : { action: 'advance', from: round.phase, round: round.number }
   const keyById = new Map((host.ballotKey ?? []).map((k) => [k.id, k]))
+  // Who would be cut off if the host moves on now (answers still being written, votes missing).
+  const correctIds = new Set(host.submissions.filter((s) => s.isCorrect).map((s) => s.playerId))
+  const notDone = !round
+    ? []
+    : round.phase === 'bluff'
+      ? state.players.filter((p) => !round.submittedPlayerIds.includes(p.id))
+      : round.phase === 'vote'
+        ? state.players.filter((p) => !correctIds.has(p.id) && !round.votedPlayerIds.includes(p.id))
+        : []
+  // Keyed to the round and phase, so the dialog closes itself if the timer runs out first.
+  const phaseKey = round ? `${round.number}:${round.phase}` : ''
+  const [confirmFor, setConfirmFor] = useState<string | null>(null)
+  const confirmAdvance = !!round && confirmFor === phaseKey
+  const setConfirmAdvance = (open: boolean) => setConfirmFor(open ? phaseKey : null)
+  async function advance() {
+    if (notDone.length > 0 && !confirmAdvance) {
+      setConfirmAdvance(true)
+      return
+    }
+    await run(advanceBody)
+    setConfirmAdvance(false)
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -382,9 +406,11 @@ function GameTab({
                     <Timer aria-hidden /> +15s
                   </Button>
                 )}
+              </div>
+              <div className="flex justify-center border-t border-white/10 pt-4">
                 <Button
                   size="lg"
-                  onClick={() => run(advanceBody)}
+                  onClick={() => void advance()}
                   disabled={busy || (choosing && !host.plan.next)}
                   className="font-display"
                 >
@@ -392,6 +418,30 @@ function GameTab({
                 </Button>
               </div>
             </div>
+            <Dialog open={confirmAdvance} onOpenChange={setConfirmAdvance}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>
+                    {round.phase === 'bluff' ? 'Close answers now?' : 'Reveal the truth now?'}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {round.phase === 'bluff' ? 'Still writing: ' : 'Haven’t voted yet: '}
+                    {notDone.map((p) => p.name).join(', ')}.{' '}
+                    {round.phase === 'bluff'
+                      ? 'They won’t get an answer in this round.'
+                      : 'They won’t get a vote in this round.'}
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button variant="ghost" onClick={() => setConfirmAdvance(false)}>
+                    Keep waiting
+                  </Button>
+                  <Button onClick={() => void advance()} disabled={busy}>
+                    {round.phase === 'bluff' ? 'Close answers' : 'Reveal the truth'}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
 
             {ballotLocked && !showKey ? (
               <div className="card-panel p-3 flex flex-wrap items-center justify-between gap-2">
@@ -534,6 +584,23 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
   const [vote, setVote] = useState(room.voteSeconds)
   const [total, setTotal] = useState(room.totalRounds)
   const humans = state.players.filter((p) => !p.isBot).length
+  const pickedSettings = {
+    bluffSeconds: bluff,
+    voteSeconds: vote,
+    totalRounds: host.plan.mode === 'selected' ? room.totalRounds : total,
+  }
+  const dirty =
+    bluff !== room.bluffSeconds ||
+    vote !== room.voteSeconds ||
+    (host.plan.mode !== 'selected' && total !== room.totalRounds)
+  async function start() {
+    // Save edits the host typed but didn't save, so the show runs with what's on screen.
+    if (dirty) {
+      const saved = await run({ action: 'settings', settings: pickedSettings })
+      if (saved === null) return
+    }
+    await run({ action: 'start' }, 'Lights, camera, Christmas!')
+  }
   return (
     <div className="marquee p-6 space-y-5">
       <div>
@@ -554,17 +621,7 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
         className="grid gap-3 sm:grid-cols-4 items-end"
         onSubmit={(e) => {
           e.preventDefault()
-          run(
-            {
-              action: 'settings',
-              settings: {
-                bluffSeconds: bluff,
-                voteSeconds: vote,
-                totalRounds: host.plan.mode === 'selected' ? room.totalRounds : total,
-              },
-            },
-            'Settings saved',
-          )
+          run({ action: 'settings', settings: pickedSettings }, 'Settings saved')
         }}
       >
         <div className="space-y-1.5">
@@ -605,6 +662,11 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
           Save settings
         </Button>
       </form>
+      {dirty && (
+        <p className="text-sm text-primary" role="status">
+          You have unsaved changes. Starting the show saves them first.
+        </p>
+      )}
       <p className="text-xs text-muted-foreground">
         The last round is the double-points final.{' '}
         {host.plan.mode === 'selected'
@@ -621,7 +683,7 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
           disabled={
             busy || state.players.length < 2 || (host.plan.mode !== 'random' && !host.nextPrompt)
           }
-          onClick={() => run({ action: 'start' }, 'Lights, camera, Christmas!')}
+          onClick={() => void start()}
         >
           <Play aria-hidden /> Start the show
         </Button>
@@ -712,6 +774,7 @@ function SubmissionReview({ state, run, busy }: { state: HostState; run: Run; bu
 function PlayersPanel({ state, code, run }: { state: HostState; code: string; run: Run }) {
   const [link, setLink] = useState<{ name: string; url: string } | null>(null)
   const [remove, setRemove] = useState<{ id: string; name: string } | null>(null)
+  const [relink, setRelink] = useState<{ id: string; name: string } | null>(null)
   return (
     <section className="card-panel p-4" aria-label="Players">
       <h2 className="font-display text-lg text-primary mb-2">Players ({state.players.length})</h2>
@@ -736,17 +799,7 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
                 variant="ghost"
                 aria-label={`Make a rejoin link for ${p.name}`}
                 title="Rejoin link (new phone)"
-                onClick={async () => {
-                  const r = await run<{ playerToken: string }>({
-                    action: 'rejoinLink',
-                    playerId: p.id,
-                  })
-                  if (r)
-                    setLink({
-                      name: p.name,
-                      url: `${window.location.origin}/play/${code}#rejoin=${r.playerToken}`,
-                    })
-                }}
+                onClick={() => setRelink({ id: p.id, name: p.name })}
               >
                 <KeyRound />
               </Button>
@@ -785,6 +838,40 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
               </Button>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!relink} onOpenChange={(o) => !o && setRelink(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Make a new rejoin link for {relink?.name}?</DialogTitle>
+            <DialogDescription>
+              This signs {relink?.name} out on the phone they’re using now. Send them the new link
+              to get back in with their score.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRelink(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                if (!relink) return
+                const target = relink
+                setRelink(null)
+                const r = await run<{ playerToken: string }>({
+                  action: 'rejoinLink',
+                  playerId: target.id,
+                })
+                if (r)
+                  setLink({
+                    name: target.name,
+                    url: `${window.location.origin}/play/${code}#rejoin=${r.playerToken}`,
+                  })
+              }}
+            >
+              <KeyRound aria-hidden /> Make link
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={!!remove} onOpenChange={(o) => !o && setRemove(null)}>
@@ -1020,6 +1107,65 @@ function BankTab({
     }
   }
 
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [importing, setImporting] = useState(false)
+
+  function exportBank() {
+    if (!items) return
+    const file = {
+      app: 'wilder-christmas-balderdash',
+      version: 1,
+      room: code,
+      exportedAt: new Date().toISOString(),
+      questions: items.map(({ category, prompt, answer, sourceNote, verified }) => ({
+        category,
+        prompt,
+        answer,
+        sourceNote,
+        verified,
+      })),
+    }
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
+    )
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `balderdash-questions-${code}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success(`Saved ${items.length} questions to a file`)
+  }
+
+  async function importFile(file: File) {
+    setImporting(true)
+    try {
+      let questions: unknown
+      try {
+        const data = JSON.parse(await file.text())
+        questions = Array.isArray(data) ? data : data?.questions
+      } catch {
+        throw new Error('That file isn’t a question export. Choose a .json file saved from Export.')
+      }
+      if (!Array.isArray(questions) || questions.length === 0)
+        throw new Error('That file has no questions in it. Choose a file saved from Export.')
+      const r = await api<{ added: number; updated: number; skipped: number }>(
+        `/api/room/${code}/bank?import=1`,
+        { method: 'POST', body: { questions }, hostToken: token },
+      )
+      toast.success(
+        `Imported: ${r.added} added, ${r.updated} updated` +
+          (r.skipped ? `, ${r.skipped} skipped (duplicates or bank full)` : ''),
+      )
+      load()
+      refresh()
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setImporting(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
   if (err) return <p className="card-panel p-4 text-primary">{err}</p>
   if (!items)
     return <div className="card-panel h-64 animate-pulse motion-reduce:animate-none" aria-busy />
@@ -1109,8 +1255,29 @@ function BankTab({
             each fact against its source note, then flip “Verified”. Players and the TV never see
             this list.
           </p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Edits are saved in this room only. To use them in a new room, export them here and
+            import the file there.
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" onClick={exportBank}>
+            <Download aria-hidden /> Export questions
+          </Button>
+          <Button variant="outline" disabled={importing} onClick={() => fileRef.current?.click()}>
+            <Upload aria-hidden /> {importing ? 'Importing…' : 'Import questions'}
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            aria-label="Choose a question export file"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) importFile(f)
+            }}
+          />
           <div className="flex items-center gap-2">
             <Switch id="unv" checked={onlyUnverified} onCheckedChange={setOnlyUnverified} />
             <Label htmlFor="unv">Unverified only</Label>

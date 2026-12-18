@@ -702,6 +702,22 @@ export async function submitAnswer(code: string, token: string | null, body: unk
   })
 }
 
+// Anti-cheat: a phone that leaves the game page while answers or votes are open signs its
+// player out (the client decides when; see useLeaveGuard in play.$code.tsx). The token is
+// replaced with one nobody holds, so only a host rejoin link gets them back in. Their name,
+// profile, answers, votes and score all stay.
+export async function signOutPlayer(code: string, token: string | null) {
+  return tx(async (q) => {
+    const room = await findRoom(q, code, true)
+    const player = await requirePlayer(q, room, token)
+    await q
+      .update(players)
+      .set({ tokenHash: hashToken(newToken()) })
+      .where(eq(players.id, player.id))
+    return { ok: true }
+  })
+}
+
 export async function castVote(code: string, token: string | null, body: unknown) {
   const { optionId } = parse(voteSchema, body)
   return tx(async (q) => {
@@ -1319,6 +1335,64 @@ export async function deleteBankItem(code: string, token: string | null, id: str
         },
       })
     return { ok: true }
+  })
+}
+
+export const bankImportSchema = z.object({
+  questions: z.array(bankItemSchema).min(1).max(200),
+})
+
+/**
+ * Bring questions from a file exported from another room. A question with the same category and
+ * prompt as one already here is updated (answer, source note, verified); anything else is added.
+ * Nothing is deleted, so a question removed in the old room stays in this one.
+ */
+export async function importBank(code: string, token: string | null, body: unknown) {
+  const { questions } = parse(bankImportSchema, body)
+  return tx(async (q) => {
+    const room = await findRoom(q, code, true)
+    requireHost(room, token)
+    const rows = await q
+      .select({
+        id: bankQuestions.id,
+        category: bankQuestions.category,
+        prompt: bankQuestions.prompt,
+        sortOrder: bankQuestions.sortOrder,
+      })
+      .from(bankQuestions)
+      .where(eq(bankQuestions.roomId, room.id))
+    const keyOf = (category: string, prompt: string) => category + '|' + normalizeAnswer(prompt)
+    const existing = new Map(rows.map((r) => [keyOf(r.category, r.prompt), r.id]))
+    let count = rows.length
+    let maxOrder = rows.reduce((m, r) => Math.max(m, r.sortOrder), 0)
+    let added = 0
+    let updated = 0
+    let skipped = 0
+    const seen = new Set<string>()
+    for (const item of questions) {
+      const key = keyOf(item.category, item.prompt)
+      if (seen.has(key)) {
+        skipped++
+        continue
+      }
+      seen.add(key)
+      const id = existing.get(key)
+      if (id) {
+        await q
+          .update(bankQuestions)
+          .set({ answer: item.answer, sourceNote: item.sourceNote, verified: item.verified })
+          .where(and(eq(bankQuestions.id, id), eq(bankQuestions.roomId, room.id)))
+        updated++
+      } else if (count >= 200) {
+        skipped++
+      } else {
+        maxOrder++
+        await q.insert(bankQuestions).values({ ...item, roomId: room.id, sortOrder: maxOrder })
+        count++
+        added++
+      }
+    }
+    return { added, updated, skipped }
   })
 }
 

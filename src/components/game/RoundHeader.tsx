@@ -5,10 +5,13 @@ export function RoundHeader({
   round,
   totalRounds,
   large,
+  compact,
 }: {
   round: PublicRound
   totalRounds: number
   large?: boolean
+  /** Smaller prompt and poster on the TV once the ballot needs the room (read, vote, reveal). */
+  compact?: boolean
 }) {
   return (
     <div className="text-center space-y-2">
@@ -28,19 +31,27 @@ export function RoundHeader({
       {round.poster && (
         <img
           src={round.poster}
-          className="mx-auto max-h-[38vh] rounded-lg shadow-lg"
+          className={cn(
+            'mx-auto rounded-lg shadow-lg',
+            large && compact ? 'max-h-[22vh]' : 'max-h-[38vh]',
+          )}
           alt={round.reveal ? round.prompt : 'Mystery movie artwork without lettering'}
         />
       )}
       <h2
         className={cn(
           'font-display gold-text break-words',
-          large ? 'text-5xl md:text-7xl' : 'text-3xl',
+          large ? (compact ? 'text-4xl md:text-5xl' : 'text-5xl md:text-7xl') : 'text-3xl',
         )}
       >
         {round.prompt}
       </h2>
-      <p className={cn('text-muted-foreground', large ? 'text-2xl' : 'text-base')}>
+      <p
+        className={cn(
+          'text-muted-foreground',
+          large ? (compact ? 'text-xl' : 'text-2xl') : 'text-base',
+        )}
+      >
         {round.question}
       </p>
     </div>
