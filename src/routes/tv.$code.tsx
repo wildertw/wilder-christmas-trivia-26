@@ -15,7 +15,7 @@ import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/tv/$code')({
-  head: () => ({ meta: [{ title: 'TV | Wilder Christmas Balderdash 2026' }] }),
+  head: () => ({ meta: [{ title: 'TV | Wilderdash 2026' }] }),
   component: TvPage,
 })
 

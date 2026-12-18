@@ -1,4 +1,4 @@
-# Wilder Christmas Balderdash 2026
+# Wilderdash 2026
 
 A retro, red-green-and-gold Christmas game show for the Wilder family. The host runs the game from a
 laptop, a separate TV display shows the action, and everyone plays from their phones. Players don't need

@@ -27,7 +27,7 @@ import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/play/$code')({
-  head: () => ({ meta: [{ title: 'Play | Wilder Christmas Balderdash 2026' }] }),
+  head: () => ({ meta: [{ title: 'Play | Wilderdash 2026' }] }),
   component: PlayPage,
 })
 
@@ -190,8 +190,7 @@ function Shell({
       {demo && <DemoBanner />}
       <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border/50 bg-black/20">
         <Link to="/" className="font-display gold-text text-lg leading-tight whitespace-nowrap">
-          <span className={me ? 'hidden min-[440px]:inline' : undefined}>Christmas </span>
-          Balderdash <span className="text-secondary-foreground">’26</span>
+          Wilderdash <span className="text-secondary-foreground">’26</span>
         </Link>
         {me && (
           <div className="flex min-w-0 items-center gap-2">

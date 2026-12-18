@@ -61,10 +61,7 @@ import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/host/$code')({
   head: () => ({
-    meta: [
-      { title: 'Host | Wilder Christmas Balderdash 2026' },
-      { name: 'robots', content: 'noindex' },
-    ],
+    meta: [{ title: 'Host | Wilderdash 2026' }, { name: 'robots', content: 'noindex' }],
   }),
   component: HostPage,
 })
@@ -1144,7 +1141,7 @@ function BankTab({
     )
     const a = document.createElement('a')
     a.href = url
-    a.download = `balderdash-questions-${code}.json`
+    a.download = `wilderdash-questions-${code}.json`
     a.click()
     URL.revokeObjectURL(url)
     toast.success(`Saved ${items.length} questions to a file`)
