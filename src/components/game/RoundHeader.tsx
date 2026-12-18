@@ -6,12 +6,15 @@ export function RoundHeader({
   totalRounds,
   large,
   compact,
+  hero,
 }: {
   round: PublicRound
   totalRounds: number
   large?: boolean
   /** Smaller prompt and poster on the TV once the ballot needs the room (read, vote, reveal). */
   compact?: boolean
+  /** Bigger prompt on the TV while players write answers, so it reads from across the room. */
+  hero?: boolean
 }) {
   return (
     <div className="text-center space-y-2">
@@ -41,7 +44,13 @@ export function RoundHeader({
       <h2
         className={cn(
           'font-display gold-text break-words',
-          large ? (compact ? 'text-4xl md:text-5xl' : 'text-5xl md:text-7xl') : 'text-3xl',
+          large
+            ? compact
+              ? 'text-4xl md:text-5xl'
+              : hero
+                ? 'text-6xl md:text-7xl 2xl:text-8xl'
+                : 'text-5xl md:text-7xl'
+            : 'text-3xl',
         )}
       >
         {round.prompt}
@@ -49,7 +58,7 @@ export function RoundHeader({
       <p
         className={cn(
           'text-muted-foreground',
-          large ? (compact ? 'text-xl' : 'text-2xl') : 'text-base',
+          large ? (compact ? 'text-xl' : hero ? 'text-3xl' : 'text-2xl') : 'text-base',
         )}
       >
         {round.question}

@@ -27,7 +27,7 @@ import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/play/$code')({
-  head: () => ({ meta: [{ title: 'Play | Wilder Christmas Balderdash 2026' }] }),
+  head: () => ({ meta: [{ title: 'Play | Wilderdash 2026' }] }),
   component: PlayPage,
 })
 
@@ -189,14 +189,14 @@ function Shell({
     <div className="min-h-svh flex flex-col">
       {demo && <DemoBanner />}
       <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border/50 bg-black/20">
-        <Link to="/" className="font-display gold-text text-lg leading-tight">
-          Christmas Balderdash <span className="text-secondary-foreground">’26</span>
+        <Link to="/" className="font-display gold-text text-lg leading-tight whitespace-nowrap">
+          Wilderdash <span className="text-secondary-foreground">’26</span>
         </Link>
         {me && (
-          <div className="flex items-center gap-2">
-            <div className="text-right text-sm">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="min-w-0 text-right text-sm">
               <p className="font-semibold truncate max-w-[9rem]">{me}</p>
-              <p className="font-display text-primary">{score} pts</p>
+              <p className="font-display text-primary whitespace-nowrap">{score} pts</p>
             </div>
             <Avatar profile={profile} name={me} size="md" />
           </div>
@@ -587,7 +587,7 @@ function BluffForm({
         playerToken: token,
       })
       setEditing(false)
-      toast.success('Answer locked in. You can change it until time runs out.')
+      toast.success('Answer locked in.')
       refresh()
     } catch (err) {
       toast.error((err as Error).message)
@@ -601,6 +601,9 @@ function BluffForm({
         <Check className="mx-auto size-8 text-primary" aria-hidden />
         <p className="font-display text-primary">Answer submitted</p>
         <p className="answer-card p-3 font-semibold">{submitted}</p>
+        <p className="text-sm text-muted-foreground">
+          You can change it until time runs out or everyone is in.
+        </p>
         <Button
           variant="outline"
           onClick={() => {
@@ -674,6 +677,7 @@ function VotePanel({
   const ballot = round.ballot ?? []
   const pickedIndex =
     picked && picked.round === round.number ? ballot.findIndex((o) => o.id === picked.id) : -1
+  const votedIndex = me.votedOptionId ? ballot.findIndex((o) => o.id === me.votedOptionId) : -1
   if (me.isCorrect && !readOnly) {
     return (
       <Waiting
@@ -712,10 +716,16 @@ function VotePanel({
           </p>
         </div>
       ) : (
-        <p className="text-center font-medium">
-          {me.votedOptionId
-            ? 'Your vote is locked in.'
-            : 'Which one is the truth? Tap a letter, then lock it in.'}
+        <p className="text-center font-medium" role="status">
+          {votedIndex >= 0 ? (
+            <>
+              Your vote is locked in:{' '}
+              <span className="font-display text-primary">{ballotLetter(votedIndex)}</span>{' '}
+              <span className="font-semibold">“{ballot[votedIndex].text}”</span>
+            </>
+          ) : (
+            'Which one is the truth? Tap a letter, then lock it in.'
+          )}
         </p>
       )}
       <ul className="space-y-2.5">
@@ -762,7 +772,7 @@ function VotePanel({
         })}
       </ul>
       {!readOnly && !me.votedOptionId && (
-        <div className="sticky bottom-3 pt-1">
+        <div className="sticky bottom-2 z-10 rounded-xl border border-border bg-background/95 p-3 shadow-lg shadow-black/40 backdrop-blur-sm">
           <Button
             size="lg"
             className="w-full font-display text-lg"

@@ -26,9 +26,7 @@ export function ShowTitle({
           big && 'text-5xl md:text-8xl',
         )}
       >
-        Christmas
-        <br />
-        Balderdash
+        Wilderdash
       </h1>
       <p
         className={cn(

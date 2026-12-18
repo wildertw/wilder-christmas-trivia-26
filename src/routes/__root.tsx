@@ -6,7 +6,7 @@ import { NotFoundPage } from '@/components/error-pages'
 
 import '../styles.css'
 
-const siteName = 'Wilder Christmas Balderdash 2026'
+const siteName = 'Wilderdash 2026'
 const siteDescription =
   'The Wilder family’s retro Christmas bluffing game show. Join from your phone, fake the facts, spot the truth and win the 2026 crown.'
 

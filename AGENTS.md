@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Wilder Christmas Balderdash 2026 is a multi-device party bluffing game. A host console, a TV display and
+Wilderdash 2026 is a multi-device party bluffing game. A host console, a TV display and
 anonymous phone players all poll one shared Netlify Database.
 
 ## Architecture
