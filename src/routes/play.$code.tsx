@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Avatar } from '@/components/game/Avatar'
 import { Countdown } from '@/components/game/Countdown'
+import { FamilyCast, ThemeGallery } from '@/components/game/FamilyGallery'
 import { Leaderboard } from '@/components/game/Leaderboard'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader } from '@/components/game/RoundHeader'
@@ -407,6 +408,12 @@ function PlayerGame({
           <p className="mt-3 font-display text-xl text-primary">You’re in, {me.name}!</p>
           <p className="text-muted-foreground">Watch the TV — the host will start soon.</p>
         </div>
+        <section className="card-panel p-5" aria-labelledby="gallery-h">
+          <h2 id="gallery-h" className="mb-4 font-display text-lg text-primary">
+            {me.profile ? 'Your Christmas movie cameos' : 'Meet the Wilders'}
+          </h2>
+          {me.profile ? <ThemeGallery profile={me.profile} /> : <FamilyCast size="lg" />}
+        </section>
         <Leaderboard
           players={state.players}
           highlightId={me.id}

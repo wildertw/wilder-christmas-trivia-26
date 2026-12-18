@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { FamilyCast } from '@/components/game/FamilyGallery'
 import { Bulbs, ShowTitle } from '@/components/game/ShowTitle'
 import { api, tokens } from '@/lib/api'
 import { POINTS } from '@/lib/game-logic'
@@ -56,6 +57,21 @@ function Home() {
         Fifteen rounds of weird words, peculiar people, bizarre movies, strange initials and
         ridiculous history. Fake an answer, fool the family, find the truth.
       </p>
+
+      <section className="mt-10" aria-labelledby="cast-h">
+        <h2
+          id="cast-h"
+          className="mb-5 text-center font-display text-sm uppercase tracking-[0.3em] text-secondary-foreground"
+        >
+          Starring the Wilder family
+        </h2>
+        {/* Smaller on phones, so the join form stays near the top. */}
+        <FamilyCast
+          size="lg"
+          avatarClassName="md:size-24"
+          className="mx-auto grid max-w-sm grid-cols-3 justify-items-center sm:flex sm:max-w-none md:gap-x-5"
+        />
+      </section>
 
       <div className="mt-10 grid gap-8 md:grid-cols-[1.1fr_1fr]">
         <form onSubmit={join} className="marquee p-6 md:p-8 space-y-4" aria-labelledby="join-h">
