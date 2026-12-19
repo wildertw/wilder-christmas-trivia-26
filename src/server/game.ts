@@ -1051,6 +1051,7 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
         profile: profileOf.get(id) ?? null,
       })
       reveal = {
+        startedAt: round.scoredAt ? round.scoredAt.toISOString() : null,
         answer: round.answer,
         sourceNote: round.sourceNote,
         correctPlayers: [...correctIds].map((id) => nameOf.get(id) ?? 'Former player'),

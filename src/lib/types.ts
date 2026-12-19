@@ -60,6 +60,8 @@ export interface PublicRound {
   ballot: BallotEntry[] | null
   /** Only present once the round is revealed. */
   reveal: {
+    /** When the round was revealed (server time). Screens time the staged TV reveal from it. */
+    startedAt: string | null
     answer: string
     sourceNote: string
     correctPlayers: string[]

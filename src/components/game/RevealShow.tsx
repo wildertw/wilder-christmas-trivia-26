@@ -1,0 +1,172 @@
+import { ballotLetter } from '@/lib/game-logic'
+import type { RevealShowState } from '@/lib/reveal-show'
+import type { PlayerTag, PublicRound, RevealOption } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { CheckCircle2, PenLine, Users } from 'lucide-react'
+import { Avatar } from './Avatar'
+
+/** A big avatar + name, readable from across the room. */
+function BigTag({ tag }: { tag: PlayerTag }) {
+  return (
+    <li className="inline-flex items-center gap-3 rounded-full bg-black/25 py-1.5 pl-1.5 pr-5 text-3xl font-semibold">
+      <Avatar profile={tag.profile} name={tag.name} size="lg" />
+      {tag.name}
+    </li>
+  )
+}
+
+function TagRow({ tags, label }: { tags: PlayerTag[]; label: string }) {
+  return (
+    <ul className="flex flex-wrap justify-center gap-3" aria-label={label}>
+      {tags.map((t) => (
+        <BigTag key={t.id} tag={t} />
+      ))}
+    </ul>
+  )
+}
+
+function authorsOf(o: RevealOption) {
+  return o.authorTags.length ? o.authorTags.map((t) => t.name).join(' & ') : 'unknown'
+}
+
+/**
+ * The TV's staged reveal: one card per step (intro, bluffs nobody picked, each picked bluff,
+ * the truth), with a progress row. The full RevealBoard takes over once the show is done.
+ */
+export function RevealShow({ round, show }: { round: PublicRound; show: RevealShowState }) {
+  const r = round.reveal
+  if (!r) return null
+  const indexOf = new Map(r.options.map((o, i) => [o.id, i]))
+  const byId = new Map(r.options.map((o) => [o.id, o]))
+  const step = show.step
+  const bluffCount = r.options.filter((o) => !o.isTruth).length
+  const visible = show.steps.filter((s) => s.kind !== 'board')
+
+  let body: React.ReactNode = null
+  if (step.kind === 'intro') {
+    body = (
+      <div className="marquee p-10 text-center space-y-4">
+        <p className="font-display gold-text text-6xl md:text-7xl">Who got fooled?</p>
+        <p className="text-3xl">
+          {bluffCount} {bluffCount === 1 ? 'bluff' : 'bluffs'} and 1 truth. Eyes up here!
+        </p>
+      </div>
+    )
+  } else if (step.kind === 'unpicked') {
+    const opts = step.optionIds.map((id) => byId.get(id)).filter((o) => !!o)
+    body = (
+      <div className="card-panel p-8 space-y-5">
+        <p className="text-center font-display text-4xl md:text-5xl text-primary">
+          Nobody fell for {opts.length === 1 ? 'this one' : 'these'}
+        </p>
+        <ul className={cn('grid gap-3', opts.length > 3 && 'md:grid-cols-2')}>
+          {opts.map((o) => (
+            <li key={o.id} className="rounded-lg bg-black/20 p-4">
+              <p className="text-3xl font-semibold">
+                <span className="font-display text-primary mr-3">
+                  {ballotLetter(indexOf.get(o.id) ?? 0)}
+                </span>
+                {o.text}
+              </p>
+              <p className="mt-2 flex items-center gap-2 text-2xl text-muted-foreground">
+                <PenLine className="size-6" aria-hidden />
+                Bluff by <span className="text-foreground">{authorsOf(o)}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  } else if (step.kind === 'bluff') {
+    const o = byId.get(step.optionId)
+    if (o) {
+      body = (
+        <div className="card-panel border-secondary p-8 space-y-6 text-center">
+          <div className="flex items-center justify-center gap-3">
+            <span className="rounded-full bg-secondary px-5 py-1 font-display text-2xl tracking-widest">
+              BLUFF
+            </span>
+          </div>
+          <p className="text-4xl md:text-5xl font-semibold leading-tight">
+            <span className="font-display text-primary mr-4">
+              {ballotLetter(indexOf.get(o.id) ?? 0)}
+            </span>
+            {o.text}
+          </p>
+          <div className="space-y-3">
+            <p className="flex items-center justify-center gap-2 font-display text-3xl text-primary">
+              <Users className="size-8" aria-hidden />
+              Fooled {o.voterTags.length}
+            </p>
+            <TagRow tags={o.voterTags} label="Fell for it" />
+          </div>
+          <div className="space-y-3 border-t border-border pt-5">
+            <p className="flex items-center justify-center gap-2 text-2xl text-muted-foreground">
+              <PenLine className="size-6" aria-hidden />
+              Written by
+            </p>
+            {o.authorTags.length ? (
+              <TagRow tags={o.authorTags} label="Written by" />
+            ) : (
+              <p className="text-3xl">unknown</p>
+            )}
+          </div>
+        </div>
+      )
+    }
+  } else if (step.kind === 'truth') {
+    const o = step.optionId ? byId.get(step.optionId) : undefined
+    const spotted = o?.voterTags ?? []
+    body = (
+      <div className="answer-card p-8 space-y-5 text-center">
+        <p className="flex items-center justify-center gap-2 text-2xl font-bold uppercase tracking-[0.3em]">
+          <CheckCircle2 className="size-8" aria-hidden />
+          The real answer
+        </p>
+        <p className="font-display text-5xl md:text-6xl leading-tight">
+          {o && <span className="mr-4 opacity-60">{ballotLetter(indexOf.get(o.id) ?? 0)}</span>}
+          {r.answer}
+        </p>
+        {spotted.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-2xl font-semibold">Spotted it</p>
+            <TagRow tags={spotted} label="Spotted the truth" />
+          </div>
+        )}
+        {r.correctTags.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-2xl font-semibold">Knew it outright</p>
+            <TagRow tags={r.correctTags} label="Knew it outright" />
+          </div>
+        )}
+        {spotted.length === 0 && r.correctTags.length === 0 && (
+          <p className="text-3xl font-semibold">Nobody found it. The bluffers win this one!</p>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-5" aria-live="polite">
+      {/* Keyed by step so each card pops in fresh. */}
+      <div key={show.index} className="pop-in">
+        {body}
+      </div>
+      <div className="flex items-center justify-center gap-3" aria-hidden>
+        {visible.map((_, i) => (
+          <span
+            key={i}
+            className={cn(
+              'h-3 rounded-full transition-all',
+              i === show.index
+                ? 'w-12 bg-primary'
+                : i < show.index
+                  ? 'w-3 bg-primary/60'
+                  : 'w-3 bg-border',
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}

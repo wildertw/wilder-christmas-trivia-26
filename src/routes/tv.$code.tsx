@@ -7,10 +7,12 @@ import { Countdown } from '@/components/game/Countdown'
 import { Leaderboard } from '@/components/game/Leaderboard'
 import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
+import { RevealShow } from '@/components/game/RevealShow'
 import { RoundHeader } from '@/components/game/RoundHeader'
 import { Bulbs, DemoBanner, ShowTitle } from '@/components/game/ShowTitle'
 import { useJoinUrl, useRoomPoll } from '@/lib/api'
 import { rankPlayers } from '@/lib/game-logic'
+import { scoresBeforeRound, useRevealShow } from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -24,6 +26,7 @@ function TvPage() {
   const code = raw.toUpperCase()
   const { state, error, clockOffset } = useRoomPoll<GameState>(`/api/room/${code}/state`, {}, 1500)
   const url = useJoinUrl(code)
+  const show = useRevealShow(state?.round, clockOffset)
 
   if (error?.status === 404) {
     return (
@@ -47,6 +50,10 @@ function TvPage() {
   const hero = !!round && ['bluff', 'review'].includes(round.phase)
   // Before round 1 the leaderboard is all ties at 0 and the QR is already big, so the lobby gets the full width.
   const inLobby = room.status === 'lobby' || !round
+  // During the staged reveal, hold this round's points back so the leaderboard doesn't spoil it.
+  const showing = !!show && !show.done && room.status === 'playing'
+  const boardPlayers =
+    showing && round?.reveal ? scoresBeforeRound(state.players, round.reveal.awards) : state.players
   return (
     <div className="min-h-svh flex flex-col">
       {room.demo && <DemoBanner />}
@@ -121,7 +128,12 @@ function TvPage() {
                   </p>
                 </div>
               )}
-              {round.phase === 'reveal' && <RevealBoard round={round} large />}
+              {round.phase === 'reveal' &&
+                (showing && show ? (
+                  <RevealShow round={round} show={show} />
+                ) : (
+                  <RevealBoard round={round} large />
+                ))}
             </div>
           )}
         </main>
@@ -137,7 +149,7 @@ function TvPage() {
                 <p className="font-display text-4xl text-primary tracking-widest">{room.code}</p>
               </div>
             </div>
-            <Leaderboard players={state.players} large />
+            <Leaderboard players={boardPlayers} large />
             <FullScreenButton className="w-full" />
           </aside>
         )}
