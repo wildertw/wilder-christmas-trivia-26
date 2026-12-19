@@ -8,8 +8,8 @@ import { Avatar } from './Avatar'
 /** A big avatar + name, readable from across the room. */
 function BigTag({ tag }: { tag: PlayerTag }) {
   return (
-    <li className="inline-flex items-center gap-3 rounded-full bg-black/25 py-1.5 pl-1.5 pr-5 text-3xl font-semibold">
-      <Avatar profile={tag.profile} name={tag.name} size="lg" />
+    <li className="inline-flex items-center gap-4 rounded-full bg-black/25 py-1.5 pl-1.5 pr-6 text-4xl font-semibold">
+      <Avatar profile={tag.profile} name={tag.name} size="xl" className="size-20" />
       {tag.name}
     </li>
   )
@@ -45,9 +45,9 @@ export function RevealShow({ round, show }: { round: PublicRound; show: RevealSh
   let body: React.ReactNode = null
   if (step.kind === 'intro') {
     body = (
-      <div className="marquee p-10 text-center space-y-4">
-        <p className="font-display gold-text text-6xl md:text-7xl">Who got fooled?</p>
-        <p className="text-3xl">
+      <div className="marquee px-10 py-16 text-center space-y-6">
+        <p className="font-display gold-text text-7xl md:text-8xl">Who got fooled?</p>
+        <p className="text-4xl">
           {bluffCount} {bluffCount === 1 ? 'bluff' : 'bluffs'} and 1 truth. Eyes up here!
         </p>
       </div>
@@ -55,21 +55,21 @@ export function RevealShow({ round, show }: { round: PublicRound; show: RevealSh
   } else if (step.kind === 'unpicked') {
     const opts = step.optionIds.map((id) => byId.get(id)).filter((o) => !!o)
     body = (
-      <div className="card-panel p-8 space-y-5">
-        <p className="text-center font-display text-4xl md:text-5xl text-primary">
+      <div className="card-panel p-8 space-y-6">
+        <p className="text-center font-display text-5xl md:text-6xl text-primary">
           Nobody fell for {opts.length === 1 ? 'this one' : 'these'}
         </p>
         <ul className={cn('grid gap-3', opts.length > 3 && 'md:grid-cols-2')}>
           {opts.map((o) => (
-            <li key={o.id} className="rounded-lg bg-black/20 p-4">
-              <p className="text-3xl font-semibold">
+            <li key={o.id} className="rounded-lg bg-black/20 p-5">
+              <p className="text-4xl font-semibold">
                 <span className="font-display text-primary mr-3">
                   {ballotLetter(indexOf.get(o.id) ?? 0)}
                 </span>
                 {o.text}
               </p>
-              <p className="mt-2 flex items-center gap-2 text-2xl text-muted-foreground">
-                <PenLine className="size-6" aria-hidden />
+              <p className="mt-2 flex items-center gap-2 text-3xl text-muted-foreground">
+                <PenLine className="size-7" aria-hidden />
                 Bluff by <span className="text-foreground">{authorsOf(o)}</span>
               </p>
             </li>
@@ -81,28 +81,28 @@ export function RevealShow({ round, show }: { round: PublicRound; show: RevealSh
     const o = byId.get(step.optionId)
     if (o) {
       body = (
-        <div className="card-panel border-secondary p-8 space-y-6 text-center">
+        <div className="card-panel border-secondary px-8 py-10 space-y-8 text-center">
           <div className="flex items-center justify-center gap-3">
-            <span className="rounded-full bg-secondary px-5 py-1 font-display text-2xl tracking-widest">
+            <span className="rounded-full bg-secondary px-6 py-1.5 font-display text-3xl tracking-widest">
               BLUFF
             </span>
           </div>
-          <p className="text-4xl md:text-5xl font-semibold leading-tight">
+          <p className="text-5xl md:text-6xl font-semibold leading-tight">
             <span className="font-display text-primary mr-4">
               {ballotLetter(indexOf.get(o.id) ?? 0)}
             </span>
             {o.text}
           </p>
           <div className="space-y-3">
-            <p className="flex items-center justify-center gap-2 font-display text-3xl text-primary">
-              <Users className="size-8" aria-hidden />
+            <p className="flex items-center justify-center gap-3 font-display text-4xl text-primary">
+              <Users className="size-10" aria-hidden />
               Fooled {o.voterTags.length}
             </p>
             <TagRow tags={o.voterTags} label="Fell for it" />
           </div>
           <div className="space-y-3 border-t border-border pt-5">
-            <p className="flex items-center justify-center gap-2 text-2xl text-muted-foreground">
-              <PenLine className="size-6" aria-hidden />
+            <p className="flex items-center justify-center gap-2 text-3xl text-muted-foreground">
+              <PenLine className="size-7" aria-hidden />
               Written by
             </p>
             {o.authorTags.length ? (
@@ -118,8 +118,8 @@ export function RevealShow({ round, show }: { round: PublicRound; show: RevealSh
     const o = step.optionId ? byId.get(step.optionId) : undefined
     const spotted = o?.voterTags ?? []
     body = (
-      <div className="answer-card p-8 space-y-5 text-center">
-        <p className="flex items-center justify-center gap-2 text-2xl font-bold uppercase tracking-[0.3em]">
+      <div className="answer-card px-8 py-10 space-y-6 text-center">
+        <p className="flex items-center justify-center gap-2 text-3xl font-bold uppercase tracking-[0.3em]">
           <CheckCircle2 className="size-8" aria-hidden />
           The real answer
         </p>
@@ -129,25 +129,25 @@ export function RevealShow({ round, show }: { round: PublicRound; show: RevealSh
         </p>
         {spotted.length > 0 && (
           <div className="space-y-2">
-            <p className="text-2xl font-semibold">Spotted it</p>
+            <p className="text-3xl font-semibold">Spotted it</p>
             <TagRow tags={spotted} label="Spotted the truth" />
           </div>
         )}
         {r.correctTags.length > 0 && (
           <div className="space-y-2">
-            <p className="text-2xl font-semibold">Knew it outright</p>
+            <p className="text-3xl font-semibold">Knew it outright</p>
             <TagRow tags={r.correctTags} label="Knew it outright" />
           </div>
         )}
         {spotted.length === 0 && r.correctTags.length === 0 && (
-          <p className="text-3xl font-semibold">Nobody found it. The bluffers win this one!</p>
+          <p className="text-4xl font-semibold">Nobody found it. The bluffers win this one!</p>
         )}
       </div>
     )
   }
 
   return (
-    <div className="space-y-5" aria-live="polite">
+    <div className="flex min-h-[64vh] flex-col justify-center gap-6" aria-live="polite">
       {/* Keyed by step so each card pops in fresh. */}
       <div key={show.index} className="pop-in">
         {body}
