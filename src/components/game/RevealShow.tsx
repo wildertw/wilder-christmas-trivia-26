@@ -3,6 +3,7 @@ import type { RevealShowState } from '@/lib/reveal-show'
 import type { PlayerTag, PublicRound, RevealOption } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { CheckCircle2, PenLine, Users } from 'lucide-react'
+import { useLayoutEffect, useRef } from 'react'
 import { Avatar } from './Avatar'
 
 /** A big avatar + name, readable from across the room. */
@@ -29,12 +30,48 @@ function authorsOf(o: RevealOption) {
   return o.authorTags.length ? o.authorTags.map((t) => t.name).join(' & ') : 'unknown'
 }
 
+const MIN_ZOOM = 0.4
+/** Space kept under the card for the page padding and the row of bulbs. */
+const BOTTOM_GAP = 40
+
+/**
+ * Shrink the card just enough to fit the screen. Each step is only up for a few seconds and
+ * nobody can scroll a TV, so long bluffs or a big party must never push names off the bottom.
+ */
+function useFitToScreen(key: string) {
+  const frame = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const fit = () => {
+      if (!frame.current || !content.current || !card.current) return
+      const top = frame.current.getBoundingClientRect().top + window.scrollY
+      const space = Math.max(0, window.innerHeight - top - BOTTOM_GAP)
+      frame.current.style.minHeight = `min(64vh, ${space}px)`
+      // offsetHeight ignores the pop-in animation's transform.
+      let zoom = 1
+      card.current.style.zoom = '1'
+      while (zoom > MIN_ZOOM && content.current.offsetHeight > space) {
+        zoom = Math.max(MIN_ZOOM, zoom - 0.04)
+        card.current.style.zoom = String(zoom)
+      }
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    // The display font can change line breaks once it loads.
+    void document.fonts?.ready.then(fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [key])
+  return { frame, content, card }
+}
+
 /**
  * The TV's staged reveal: one card per step (intro, bluffs nobody picked, each picked bluff,
  * the truth), with a progress row. The full RevealBoard takes over once the show is done.
  */
 export function RevealShow({ round, show }: { round: PublicRound; show: RevealShowState }) {
   const r = round.reveal
+  const { frame, content, card } = useFitToScreen(`${round.number}:${show.index}`)
   if (!r) return null
   const indexOf = new Map(r.options.map((o, i) => [o.id, i]))
   const byId = new Map(r.options.map((o) => [o.id, o]))
@@ -147,25 +184,29 @@ export function RevealShow({ round, show }: { round: PublicRound; show: RevealSh
   }
 
   return (
-    <div className="flex min-h-[64vh] flex-col justify-center gap-6" aria-live="polite">
-      {/* Keyed by step so each card pops in fresh. */}
-      <div key={show.index} className="pop-in">
-        {body}
-      </div>
-      <div className="flex items-center justify-center gap-3" aria-hidden>
-        {visible.map((_, i) => (
-          <span
-            key={i}
-            className={cn(
-              'h-3 rounded-full transition-all',
-              i === show.index
-                ? 'w-12 bg-primary'
-                : i < show.index
-                  ? 'w-3 bg-primary/60'
-                  : 'w-3 bg-border',
-            )}
-          />
-        ))}
+    <div ref={frame} className="flex min-h-[64vh] flex-col justify-center" aria-live="polite">
+      <div ref={content} className="flex flex-col gap-6">
+        {/* Keyed by step so each card pops in fresh. */}
+        <div ref={card}>
+          <div key={show.index} className="pop-in">
+            {body}
+          </div>
+        </div>
+        <div className="flex items-center justify-center gap-3" aria-hidden>
+          {visible.map((_, i) => (
+            <span
+              key={i}
+              className={cn(
+                'h-3 rounded-full transition-all',
+                i === show.index
+                  ? 'w-12 bg-primary'
+                  : i < show.index
+                    ? 'w-3 bg-primary/60'
+                    : 'w-3 bg-border',
+              )}
+            />
+          ))}
+        </div>
       </div>
     </div>
   )

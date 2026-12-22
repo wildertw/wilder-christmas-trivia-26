@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildRevealShow, revealPositionAt, REVEAL_TIMING } from '@/lib/reveal-show'
 import type { PublicRound } from '@/lib/types'
 import { RevealShow } from './RevealShow'
@@ -98,5 +98,27 @@ describe('RevealShow on the TV', () => {
     expect(
       within(screen.getByRole('list', { name: 'Knew it outright' })).getByText('Trey'),
     ).toBeTruthy()
+  })
+})
+
+describe('fitting the TV', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const zoomOf = () =>
+    Number((document.querySelector('.pop-in')!.parentElement as HTMLElement).style.zoom)
+  /** Pretend the card is `full` px tall at normal size and shrinks with its zoom. */
+  const cardHeight = (full: number) =>
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => full * zoomOf())
+
+  it('leaves a card that fits at full size', () => {
+    cardHeight(window.innerHeight / 2)
+    render(<RevealShow round={round} show={at(introMs)} />)
+    expect(zoomOf()).toBe(1)
+  })
+
+  it('shrinks a card that is too tall until it fits', () => {
+    cardHeight(window.innerHeight * 1.5)
+    render(<RevealShow round={round} show={at(introMs)} />)
+    expect(zoomOf()).toBeLessThan(0.67)
+    expect(zoomOf()).toBeGreaterThan(0.5)
   })
 })
