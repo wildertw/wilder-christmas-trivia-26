@@ -23,6 +23,7 @@ import {
   writeSession,
 } from '@/lib/leave-guard'
 import { PROFILES, ballotLetter, rankPlayers, type ProfileKey } from '@/lib/game-logic'
+import { revealStepLabel, useRevealShow, type RevealShowState } from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -59,6 +60,9 @@ function PlayPage() {
     ready ? `/api/room/${code}/state` : null,
     { playerToken: token },
   )
+  // Phones follow the TV's staged reveal: no spoilers until the truth is out.
+  const show = useRevealShow(state?.round, clockOffset)
+  const showing = !!show && !show.done && state?.room.status === 'playing'
 
   const guarded = isGuarded(state, token, hostHere)
   useLeaveGuard(guarded, code, () => {
@@ -148,7 +152,12 @@ function PlayPage() {
       demo={state.room.demo}
       me={state.me.name}
       profile={state.me.profile}
-      score={state.me.score}
+      score={
+        showing
+          ? state.me.score -
+            (state.round?.reveal?.awards.find((a) => a.playerId === state.me?.id)?.points ?? 0)
+          : state.me.score
+      }
     >
       {error && error.status === 0 && (
         <p role="status" className="mb-3 rounded bg-secondary px-3 py-2 text-sm">
@@ -167,6 +176,7 @@ function PlayPage() {
         token={token}
         refresh={refresh}
         clockOffset={clockOffset}
+        show={showing ? show : null}
       />
     </Shell>
   )
@@ -428,12 +438,15 @@ function PlayerGame({
   token,
   refresh,
   clockOffset,
+  show,
 }: {
   state: GameState
   code: string
   token: string | null
   refresh: () => void
   clockOffset: number
+  /** The TV's staged reveal while it is still running; null once the results are up. */
+  show: RevealShowState | null
 }) {
   const { room, round, me } = state
   if (!me) return null
@@ -533,7 +546,16 @@ function PlayerGame({
       {(round.phase === 'read' || round.phase === 'vote') && (
         <VotePanel state={state} code={code} token={token} refresh={refresh} />
       )}
-      {round.phase === 'reveal' && (
+      {round.phase === 'reveal' && show && (
+        <div className="marquee p-6 text-center space-y-2" role="status">
+          <p className="font-display text-2xl text-primary">Eyes on the TV!</p>
+          <p className="text-lg">{revealStepLabel(show.steps, show.index)}</p>
+          <p className="text-sm text-muted-foreground">
+            Your points show up here once the real answer is out.
+          </p>
+        </div>
+      )}
+      {round.phase === 'reveal' && !show && (
         <div className="space-y-4">
           <MyRoundResult state={state} />
           <RevealBoard round={round} />

@@ -368,6 +368,11 @@ async function main() {
   let st = (await call('GET', `${R}/state`)).data
   ok(st.round.phase === 'reveal', 'all votes in → reveal')
   ok(st.round.reveal.answer === answer1, 'answer revealed')
+  ok(
+    typeof st.round.reveal.startedAt === 'string' &&
+      Math.abs(Date.parse(st.round.reveal.startedAt) - Date.parse(st.serverNow)) < 60_000,
+    'reveal carries its start time for the staged TV reveal',
+  )
   const score = (s, n) => s.players.find((x) => x.name === n).score
   ok(score(st, 'Trey') === 3, 'Trey +3 for exact correct answer')
   ok(score(st, 'Mom') === 3, 'Mom +3 for host-approved answer')

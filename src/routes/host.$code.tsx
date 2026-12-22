@@ -56,6 +56,7 @@ import { RoundHeader, phaseLabel } from '@/components/game/RoundHeader'
 import { DemoBanner } from '@/components/game/ShowTitle'
 import { api, consumeHashParam, joinUrl, tokens, useOrigin, useRoomPoll } from '@/lib/api'
 import { CATEGORIES, rankPlayers, type Category } from '@/lib/game-logic'
+import { revealStepLabel, useRevealShow } from '@/lib/reveal-show'
 import type { BankQuestion, HostState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -275,6 +276,7 @@ function GameTab({
 }) {
   const { run, busy } = useHostAction(code, token, refresh)
   const { room, round, host } = state
+  const show = useRevealShow(round, clockOffset)
   const [confirmEnd, setConfirmEnd] = useState(false)
   // The answer key stays hidden while the lettered answers are on screen, unless the host asks.
   const [keyFor, setKeyFor] = useState<number | null>(null)
@@ -528,6 +530,18 @@ function GameTab({
                   }
                 />
               </div>
+            )}
+            {round.phase === 'reveal' && show && !show.done && (
+              <p
+                role="status"
+                className="rounded-md bg-black/25 px-3 py-2 text-sm text-muted-foreground"
+              >
+                The TV is revealing:{' '}
+                <strong className="text-foreground">
+                  {revealStepLabel(show.steps, show.index)}
+                </strong>
+                . Full results in {Math.ceil(show.totalLeftMs / 1000)}s.
+              </p>
             )}
             {round.phase === 'reveal' && <RevealBoard round={round} />}
 
