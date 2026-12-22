@@ -78,6 +78,8 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   page, guest lobby; everyone in a different set) and `ThemeGallery` (a player's lobby; one person in
   every set, labeled from `AVATAR_THEME_NAMES`).
   The host token is separate from any player seat.
+- **TV mode** in the join picker (`play.$code.tsx`) is a plain link to `/tv/CODE` for a computer that
+  only drives the TV. It never calls `join`, so it isn't in `players`, `PROFILES` or any counts.
 - Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
   falling back to any unused question. The last round (`totalRounds`) is double points.
 - **Question plan** (`rooms.question_plan`, type `QuestionPlan`): `random`, `selected` (ordered `queue`,

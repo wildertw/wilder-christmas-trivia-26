@@ -14,8 +14,10 @@ all the bluffs.
 1. **Host:** open the site, pick the answer and vote timers (60 s / 30 s by default) and choose
    **Create a room**. The host console opens with a secret host key saved in this browser. Copy the
    **host recovery link** (Room & links tab) somewhere private.
-2. **TV:** choose **Open TV display** and put that window on the TV. It shows the QR code and the room
-   code.
+2. **TV:** if the TV runs off its own computer (a mini PC, for example), open the site there, type the
+   room code and pick **TV mode** under the portraits. It doesn't take a player seat. If the TV is
+   plugged into the host laptop, choose **Open TV display** and drag that window to it. The TV shows
+   the QR code and the room code.
 3. **Players:** scan the QR code (or go to the site and type the code), then tap their family portrait.
    Anyone else joins as a guest by typing a name. Family portraits cycle every few seconds through ten Christmas-movie
    styles, in step on every screen. Each phone

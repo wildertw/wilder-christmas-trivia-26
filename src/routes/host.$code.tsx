@@ -948,7 +948,9 @@ function RoomTab({ code, token }: { code: string; token: string | null }) {
         <div className="card-panel p-5 space-y-2">
           <h2 className="font-display text-primary text-xl">TV display</h2>
           <p className="text-sm text-muted-foreground">
-            Open on the TV (or drag the window to it). It never shows answers before the reveal.
+            TV on another computer? Open this site there, enter the room code and pick TV mode. Or
+            open the link below and drag the window to the TV. It never shows answers before the
+            reveal.
           </p>
           <Button asChild variant="secondary">
             <a href={`/tv/${code}`} target="_blank" rel="noreferrer">

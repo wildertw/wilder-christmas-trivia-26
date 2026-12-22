@@ -43,7 +43,7 @@ function Home() {
     e.preventDefault()
     const c = code.toUpperCase().replace(/[^A-Z0-9]/g, '')
     if (c.length < 4) {
-      toast.error('Enter the room code shown on the TV.')
+      toast.error('Enter the room code from the TV or the host.')
       return
     }
     navigate({ to: '/play/$code', params: { code: c } })
@@ -78,7 +78,10 @@ function Home() {
           <h2 id="join-h" className="font-display text-2xl text-primary flex items-center gap-2">
             <Smartphone aria-hidden /> Join on your phone
           </h2>
-          <p className="text-muted-foreground">Scan the QR on the TV, or type the room code.</p>
+          <p className="text-muted-foreground">
+            Scan the QR on the TV, or type the room code. Setting up the TV? Enter the code there,
+            then pick TV mode.
+          </p>
           <div className="space-y-2">
             <Label htmlFor="code">Room code</Label>
             <Input
