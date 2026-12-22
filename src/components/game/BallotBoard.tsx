@@ -23,7 +23,7 @@ export function BallotBoard({
       className={cn(
         'grid',
         large ? (dense ? 'gap-3 md:grid-cols-2' : 'gap-4 md:grid-cols-2') : 'gap-1.5',
-        large && ballot.length > 8 && '2xl:grid-cols-3',
+        large && ballot.length > 8 && 'xl:grid-cols-3',
       )}
       aria-label="Ballot"
     >

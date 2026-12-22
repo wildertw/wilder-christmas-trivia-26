@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { CheckCircle2, PenLine, Users } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { Avatar } from './Avatar'
+import { BOTTOM_GAP, zoomToFit } from './FitToScreen'
 
 /** A big avatar + name, readable from across the room. */
 function BigTag({ tag }: { tag: PlayerTag }) {
@@ -30,10 +31,6 @@ function authorsOf(o: RevealOption) {
   return o.authorTags.length ? o.authorTags.map((t) => t.name).join(' & ') : 'unknown'
 }
 
-const MIN_ZOOM = 0.4
-/** Space kept under the card for the page padding and the row of bulbs. */
-const BOTTOM_GAP = 40
-
 /**
  * Shrink the card just enough to fit the screen. Each step is only up for a few seconds and
  * nobody can scroll a TV, so long bluffs or a big party must never push names off the bottom.
@@ -48,13 +45,7 @@ function useFitToScreen(key: string) {
       const top = frame.current.getBoundingClientRect().top + window.scrollY
       const space = Math.max(0, window.innerHeight - top - BOTTOM_GAP)
       frame.current.style.minHeight = `min(64vh, ${space}px)`
-      // offsetHeight ignores the pop-in animation's transform.
-      let zoom = 1
-      card.current.style.zoom = '1'
-      while (zoom > MIN_ZOOM && content.current.offsetHeight > space) {
-        zoom = Math.max(MIN_ZOOM, zoom - 0.04)
-        card.current.style.zoom = String(zoom)
-      }
+      zoomToFit(card.current, content.current, space)
     }
     fit()
     window.addEventListener('resize', fit)

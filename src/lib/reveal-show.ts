@@ -137,6 +137,15 @@ export function scoresBeforeRound<T extends { id: string; score: number }>(
   return players.map((p) => (pts.has(p.id) ? { ...p, score: p.score - pts.get(p.id)! } : p))
 }
 
+/**
+ * In a movie poster round the revealed prompt and poster are the answer itself, so the round
+ * header hides them until the show is over. Other rounds are returned unchanged.
+ */
+export function headerDuringShow(round: PublicRound, showing: boolean): PublicRound {
+  if (!showing || !round.poster) return round
+  return { ...round, prompt: 'Mystery Movie', question: '', poster: undefined }
+}
+
 export interface RevealShowState extends RevealPosition {
   steps: RevealStep[]
 }

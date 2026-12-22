@@ -23,7 +23,12 @@ import {
   writeSession,
 } from '@/lib/leave-guard'
 import { PROFILES, ballotLetter, rankPlayers, type ProfileKey } from '@/lib/game-logic'
-import { revealStepLabel, useRevealShow, type RevealShowState } from '@/lib/reveal-show'
+import {
+  headerDuringShow,
+  revealStepLabel,
+  useRevealShow,
+  type RevealShowState,
+} from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -535,7 +540,7 @@ function PlayerGame({
 
   return (
     <div className="space-y-5">
-      <RoundHeader round={round} totalRounds={room.totalRounds} />
+      <RoundHeader round={headerDuringShow(round, !!show)} totalRounds={room.totalRounds} />
       <div className="flex justify-center">
         <Countdown
           endsAt={round.endsAt}

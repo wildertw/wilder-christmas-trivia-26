@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
 import { Countdown } from '@/components/game/Countdown'
+import { FitToScreen } from '@/components/game/FitToScreen'
 import { Leaderboard } from '@/components/game/Leaderboard'
 import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
@@ -12,7 +13,7 @@ import { RoundHeader } from '@/components/game/RoundHeader'
 import { Bulbs, DemoBanner, ShowTitle } from '@/components/game/ShowTitle'
 import { useJoinUrl, useRoomPoll } from '@/lib/api'
 import { rankPlayers } from '@/lib/game-logic'
-import { scoresBeforeRound, useRevealShow } from '@/lib/reveal-show'
+import { headerDuringShow, scoresBeforeRound, useRevealShow } from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -59,7 +60,11 @@ function TvPage() {
       {room.demo && <DemoBanner />}
       <Bulbs />
       <div className={cn('flex-1 grid gap-6 p-6 xl:p-10', !inLobby && 'lg:grid-cols-[1fr_22rem]')}>
-        <main className={cn('min-w-0', (hero || inLobby) && 'flex flex-col justify-center')}>
+        <FitToScreen
+          as="main"
+          off={showing}
+          className={cn('min-w-0', (hero || inLobby) && 'flex flex-col justify-center')}
+        >
           {inLobby ? (
             <Lobby state={state} url={url} />
           ) : room.status === 'finished' ? (
@@ -67,7 +72,7 @@ function TvPage() {
           ) : (
             <div className={compact ? 'space-y-4' : hero ? 'space-y-10' : 'space-y-6'}>
               <RoundHeader
-                round={round}
+                round={headerDuringShow(round, showing)}
                 totalRounds={room.totalRounds}
                 large
                 compact={compact}
@@ -136,22 +141,24 @@ function TvPage() {
                 ))}
             </div>
           )}
-        </main>
+        </FitToScreen>
         {!inLobby && (
-          <aside className="space-y-4">
-            <div className="card-panel p-4 flex items-center gap-4">
-              <QrCode value={url} size={120} label={`QR code to join room ${room.code}`} />
-              <div>
-                <p className="text-sm text-muted-foreground">Join at</p>
-                <p className="text-sm break-all">
-                  {url.replace(/^https?:\/\//, '').replace(/\/play\/.*/, '')}
-                </p>
-                <p className="font-display text-4xl text-primary tracking-widest">{room.code}</p>
+          <FitToScreen as="aside" className="min-w-0">
+            <div className="space-y-4">
+              <div className="card-panel p-4 flex items-center gap-4">
+                <QrCode value={url} size={120} label={`QR code to join room ${room.code}`} />
+                <div>
+                  <p className="text-sm text-muted-foreground">Join at</p>
+                  <p className="text-sm break-all">
+                    {url.replace(/^https?:\/\//, '').replace(/\/play\/.*/, '')}
+                  </p>
+                  <p className="font-display text-4xl text-primary tracking-widest">{room.code}</p>
+                </div>
               </div>
+              <Leaderboard players={boardPlayers} large />
+              <FullScreenButton className="w-full" />
             </div>
-            <Leaderboard players={boardPlayers} large />
-            <FullScreenButton className="w-full" />
-          </aside>
+          </FitToScreen>
         )}
       </div>
       <Bulbs />

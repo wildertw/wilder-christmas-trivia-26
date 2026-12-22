@@ -91,6 +91,11 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   `"title — storyline"`. Bank edits in this category must keep an existing poster's prompt and answer.
 - A removed player can still appear in `ballot_options.author_ids`. Scoring drops awards for players who
   are gone (`toReveal`), because a `score_events` row for a deleted player fails its foreign key.
+- **TV sizing**: nobody can scroll a TV, so wrap each TV column in `FitToScreen`
+  (`components/game/FitToScreen.tsx`), which shrinks it until it fits. `RevealShow` fits its own cards.
+  Check TV changes with 8 players, 140-character bluffs and a poster round at 1920×1080 and 1280×720.
+- During the staged reveal, render the round header with `headerDuringShow`: in a poster round the
+  revealed prompt and poster are the answer.
 - Before pushing: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check` (Prettier: no
   semicolons, single quotes, 100 columns; generated files are in `.prettierignore`).
 - Schema change → `npx drizzle-kit generate --name <name>`. Don't run migrate/push against remote DBs.
