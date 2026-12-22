@@ -14,14 +14,6 @@ import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader } from '@/components/game/RoundHeader'
 import { DemoBanner } from '@/components/game/ShowTitle'
 import { api, consumeHashParam, tokens, useRoomPoll } from '@/lib/api'
-import {
-  awayKey,
-  isGuarded,
-  readSession,
-  signedOutKey,
-  useLeaveGuard,
-  writeSession,
-} from '@/lib/leave-guard'
 import { PROFILES, ballotLetter, rankPlayers, type ProfileKey } from '@/lib/game-logic'
 import { revealStepLabel, useRevealShow, type RevealShowState } from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
@@ -37,22 +29,13 @@ function PlayPage() {
   const code = rawCode.toUpperCase()
   const [token, setToken] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
-  const [hostHere, setHostHere] = useState(false)
-  const [signedOut, setSignedOut] = useState(false)
 
   useEffect(() => {
     const rejoin = consumeHashParam('rejoin')
-    if (rejoin) {
-      tokens.setPlayer(code, rejoin)
-      writeSession(signedOutKey(code), null)
-      writeSession(awayKey(code), null)
-    }
+    if (rejoin) tokens.setPlayer(code, rejoin)
     // One-time client-only read after hydration (localStorage + URL hash, see AGENTS.md).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(tokens.getPlayer(code))
-    // The host already sees the answer key, so a phone that also hosts isn't guarded.
-    setHostHere(!!tokens.getHost(code))
-    setSignedOut(readSession(signedOutKey(code)) === '1')
     setReady(true)
   }, [code])
 
@@ -63,19 +46,6 @@ function PlayPage() {
   // Phones follow the TV's staged reveal: no spoilers until the truth is out.
   const show = useRevealShow(state?.round, clockOffset)
   const showing = !!show && !show.done && state?.room.status === 'playing'
-
-  const guarded = isGuarded(state, token, hostHere)
-  useLeaveGuard(guarded, code, () => {
-    const t = tokens.getPlayer(code)
-    if (!t) return
-    // Forget the token here even if the request fails, so this phone can't keep playing.
-    void api(`/api/room/${code}/leave`, { method: 'POST', playerToken: t }).catch(() => {})
-    tokens.setPlayer(code, null)
-    writeSession(signedOutKey(code), '1')
-    setSignedOut(true)
-    setToken(null)
-    setTimeout(refresh, 300)
-  })
 
   // Token no longer valid (removed by host, or new game): forget it.
   useEffect(() => {
@@ -119,26 +89,12 @@ function PlayPage() {
   if (!state.me) {
     return (
       <Shell demo={state.room.demo}>
-        {signedOut && (
-          <div
-            role="alert"
-            className="mb-4 rounded-lg border-2 border-secondary bg-secondary/30 p-4"
-          >
-            <p className="font-display text-lg">You were signed out</p>
-            <p className="text-sm">
-              You left the game page while answers or votes were open. Your points are safe. Ask the
-              host for a rejoin link to get back in.
-            </p>
-          </div>
-        )}
         <JoinForm
           code={code}
           state={state}
           refresh={refresh}
           onJoined={(t) => {
             tokens.setPlayer(code, t)
-            writeSession(signedOutKey(code), null)
-            setSignedOut(false)
             setToken(t)
             setTimeout(refresh, 50)
           }}
@@ -162,12 +118,6 @@ function PlayPage() {
       {error && error.status === 0 && (
         <p role="status" className="mb-3 rounded bg-secondary px-3 py-2 text-sm">
           {error.message}
-        </p>
-      )}
-      {guarded && (
-        <p className="mb-3 rounded bg-black/25 px-3 py-2 text-xs text-muted-foreground">
-          Stay on this page while answers and votes are open. Leaving for more than a few seconds
-          signs you out.
         </p>
       )}
       <PlayerGame
