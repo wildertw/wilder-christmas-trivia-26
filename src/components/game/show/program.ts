@@ -79,6 +79,11 @@ export const house: Special[] = [
   'peek',
   'drop',
 ]
+/** Extra canvas above and below the cast's box, as a share of its height. */
+export const HEADROOM = 0.5
+export const FOOTROOM = 0.12
+/** Size of the leading character in a close-up, as a share of the box height (Parker's hair adds a bit). */
+export const closeUp = { knock: 1.3, glass: 1.2 } as const
 export const duration = (story: Story) =>
   story === 'snow' ? 5.7 : story === 'pack' ? 5.8 : story === 'freeze' ? 3.15 : 4.9
 export function roster(story: Story, who: Name): Name[] {

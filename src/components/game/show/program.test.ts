@@ -1,5 +1,15 @@
 import { it, expect } from 'vitest'
-import { duet, roster, family, first, stageOrder, finishMove, resultMove } from './program'
+import {
+  closeUp,
+  HEADROOM,
+  duet,
+  roster,
+  family,
+  first,
+  stageOrder,
+  finishMove,
+  resultMove,
+} from './program'
 import type { PublicPlayer } from '@/lib/types'
 
 it('can reach every solo and both members of each pair from a welcome screen', () => {
@@ -32,4 +42,7 @@ it('respects ties, missing players and guests in the final standings', () => {
 it('never plays a score reaction without public results', () => {
   for (const phase of ['bluff', 'review', 'read', 'vote', 'reveal'] as const)
     expect(resultMove({ phase, reveal: null }, 'Ashley')).toBe('wave')
+})
+it('leaves enough canvas above the box for the tallest close-up', () => {
+  for (const height of Object.values(closeUp)) expect(height).toBeLessThan(1 + HEADROOM - 0.1)
 })
