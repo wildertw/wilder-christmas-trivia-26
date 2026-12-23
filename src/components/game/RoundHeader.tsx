@@ -36,7 +36,8 @@ export function RoundHeader({
           src={round.poster}
           className={cn(
             'mx-auto rounded-lg shadow-lg',
-            large && compact ? 'max-h-[22vh]' : 'max-h-[38vh]',
+            // A set height on the TV, so nothing below moves when the original poster loads.
+            large && compact ? 'h-[22vh]' : 'max-h-[38vh]',
           )}
           alt={round.reveal ? round.prompt : 'Mystery movie artwork without lettering'}
         />

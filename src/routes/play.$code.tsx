@@ -3,7 +3,7 @@ import { resultMove, finishMove } from '@/components/game/show/program'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowLeft, Check, Lock, PartyPopper, UserPlus } from 'lucide-react'
+import { ArrowLeft, Check, Lock, PartyPopper, Tv, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,7 +25,12 @@ import {
   writeSession,
 } from '@/lib/leave-guard'
 import { PROFILES, ballotLetter, rankPlayers, type ProfileKey } from '@/lib/game-logic'
-import { revealStepLabel, useRevealShow, type RevealShowState } from '@/lib/reveal-show'
+import {
+  headerDuringShow,
+  revealStepLabel,
+  useRevealShow,
+  type RevealShowState,
+} from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -378,6 +383,25 @@ function JoinForm({
             </li>
           )
         })}
+        {/* For the computer plugged into the TV. Only opens the display; it takes no player seat. */}
+        <li className="col-span-3">
+          <Link
+            to="/tv/$code"
+            params={{ code }}
+            className={cn(
+              'flex min-h-16 items-center gap-3 rounded-xl border-2 border-border/60 bg-black/20 px-4 py-2 transition-colors hover:bg-accent/25 motion-reduce:transition-none',
+              'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring',
+            )}
+          >
+            <Tv className="size-9 shrink-0 text-primary" aria-hidden />
+            <span className="leading-tight">
+              <span className="block font-semibold">TV mode</span>
+              <span className="text-sm text-muted-foreground">
+                Show the game on this screen. Not a player.
+              </span>
+            </span>
+          </Link>
+        </li>
       </ul>
 
       {err && (
@@ -516,7 +540,7 @@ function PlayerGame({
 
   return (
     <div className="space-y-5">
-      <RoundHeader round={round} totalRounds={room.totalRounds} />
+      <RoundHeader round={headerDuringShow(round, !!show)} totalRounds={room.totalRounds} />
       <div className="flex justify-center">
         <Countdown
           endsAt={round.endsAt}

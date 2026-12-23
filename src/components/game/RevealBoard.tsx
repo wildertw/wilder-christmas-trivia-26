@@ -45,7 +45,7 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
           'grid',
           dense ? 'gap-2' : 'gap-3',
           large && 'md:grid-cols-2',
-          large && options.length > 8 && '2xl:grid-cols-3',
+          large && options.length > 8 && 'xl:grid-cols-3',
         )}
       >
         {options.map((o, i) => (

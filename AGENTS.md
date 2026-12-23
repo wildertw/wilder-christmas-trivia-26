@@ -78,6 +78,8 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   page, guest lobby; everyone in a different set) and `ThemeGallery` (a player's lobby; one person in
   every set, labeled from `AVATAR_THEME_NAMES`).
   The host token is separate from any player seat.
+- **TV mode** in the join picker (`play.$code.tsx`) is a plain link to `/tv/CODE` for a computer that
+  only drives the TV. It never calls `join`, so it isn't in `players`, `PROFILES` or any counts.
 - **Family animations** (`src/components/game/show/`, art in `public/show/`): `PageCast` draws the family
   with three.js, loaded on demand (`choreography.ts`), and shows still artwork for reduced motion, no WebGL
   or while loading. They appear on every screen **except** the question ones: keep `bluff`, `review`, `read`,
@@ -104,6 +106,13 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   `"title — storyline"`. Bank edits in this category must keep an existing poster's prompt and answer.
 - A removed player can still appear in `ballot_options.author_ids`. Scoring drops awards for players who
   are gone (`toReveal`), because a `score_events` row for a deleted player fails its foreign key.
+- **TV sizing**: nobody can scroll a TV, so each TV column in a round is wrapped in `FitToScreen`
+  (`components/game/FitToScreen.tsx`), which shrinks it until it fits, then hands any spare height to
+  flex children (the results cast). The lobby sizes itself in `lobby.css` and `RevealShow` fits its own
+  cards, so those pass `off`; so does the finale's leaderboard.
+  Check TV changes with 8 players, 140-character bluffs and a poster round at 1920×1080 and 1280×720.
+- During the staged reveal, render the round header with `headerDuringShow`: in a poster round the
+  revealed prompt and poster are the answer.
 - Before pushing: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check` (Prettier: no
   semicolons, single quotes, 100 columns; generated files are in `.prettierignore`).
 - Schema change → `npx drizzle-kit generate --name <name>`. Don't run migrate/push against remote DBs.

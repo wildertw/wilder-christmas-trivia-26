@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   REVEAL_TIMING,
   buildRevealShow,
+  headerDuringShow,
   revealPositionAt,
   revealShowLengthMs,
   revealStepLabel,
   scoresBeforeRound,
   type RevealShowOption,
 } from './reveal-show'
+import type { PublicRound } from './types'
 
 const opt = (id: string, voterCount: number, isTruth = false): RevealShowOption => ({
   id,
@@ -118,5 +120,24 @@ describe('scoresBeforeRound', () => {
       { id: 'p2', score: 4 },
     ])
     expect(players[0].score).toBe(10)
+  })
+})
+
+describe('headerDuringShow', () => {
+  const movie = {
+    prompt: 'The Real Title (1966)',
+    question: '',
+    poster: '/posters/original.jpg',
+  } as PublicRound
+
+  it('hides the real title and poster of a movie round until the show is over', () => {
+    const during = headerDuringShow(movie, true)
+    expect(JSON.stringify(during)).not.toMatch(/Real Title|original/)
+    expect(headerDuringShow(movie, false)).toBe(movie)
+  })
+
+  it('leaves other rounds alone', () => {
+    const word = { prompt: 'Mari Lwyd', question: 'What is it?' } as PublicRound
+    expect(headerDuringShow(word, true)).toBe(word)
   })
 })

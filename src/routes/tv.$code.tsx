@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
 import { Countdown } from '@/components/game/Countdown'
+import { FitToScreen } from '@/components/game/FitToScreen'
 import { Leaderboard } from '@/components/game/Leaderboard'
 import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
@@ -16,7 +17,7 @@ import { RoundHeader } from '@/components/game/RoundHeader'
 import { Bulbs, DemoBanner, ShowTitle } from '@/components/game/ShowTitle'
 import { useJoinUrl, useRoomPoll } from '@/lib/api'
 import { rankPlayers } from '@/lib/game-logic'
-import { scoresBeforeRound, useRevealShow } from '@/lib/reveal-show'
+import { headerDuringShow, scoresBeforeRound, useRevealShow } from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -67,6 +68,7 @@ function TvPage() {
   const showing = !!show && !show.done && room.status === 'playing'
   // On the results board the cast stretches into whatever height the answers leave free.
   const results = round?.phase === 'reveal' && room.status === 'playing' && !showing
+  const finished = room.status === 'finished'
   const boardPlayers =
     showing && round?.reveal ? scoresBeforeRound(state.players, round.reveal.awards) : state.players
   return (
@@ -76,16 +78,21 @@ function TvPage() {
       <div
         className={cn(
           'flex-1 grid',
-          room.status === 'finished' && 'tv-finished',
+          finished && 'tv-finished',
           !inLobby && 'gap-6 p-6 xl:p-10 lg:grid-cols-[1fr_22rem]',
         )}
       >
-        <main
-          className={cn('min-w-0', (hero || inLobby || results) && 'flex flex-col justify-center')}
+        <FitToScreen
+          as="main"
+          off={showing || inLobby}
+          className={cn(
+            'min-w-0',
+            (hero || inLobby || results || finished) && 'flex flex-col justify-center',
+          )}
         >
           {inLobby ? (
             <Lobby state={state} url={url} />
-          ) : room.status === 'finished' ? (
+          ) : finished ? (
             <Finale state={state} />
           ) : (
             <div
@@ -95,7 +102,7 @@ function TvPage() {
               )}
             >
               <RoundHeader
-                round={round}
+                round={headerDuringShow(round, showing)}
                 totalRounds={room.totalRounds}
                 large
                 compact={compact}
@@ -171,9 +178,9 @@ function TvPage() {
                 ))}
             </div>
           )}
-        </main>
+        </FitToScreen>
         {!inLobby && (
-          <aside className="space-y-4">
+          <FitToScreen as="aside" off={finished} className="min-w-0 space-y-4">
             <div className="card-panel p-4 flex items-center gap-4">
               <QrCode value={url} size={120} label={`QR code to join room ${room.code}`} />
               <div>
@@ -186,7 +193,7 @@ function TvPage() {
             </div>
             <Leaderboard players={boardPlayers} large />
             <FullScreenButton className="w-full" />
-          </aside>
+          </FitToScreen>
         )}
       </div>
       <Bulbs />
