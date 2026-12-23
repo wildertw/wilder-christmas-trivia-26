@@ -22,7 +22,15 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
     <div className="space-y-4">
       <div className="answer-card p-4 pop-in">
         <p className="text-xs font-bold uppercase tracking-widest opacity-70">The real answer</p>
-        <p className={cn('font-display', large ? 'text-3xl md:text-5xl' : 'text-xl')}>{r.answer}</p>
+        {/* A crowded TV board uses a smaller answer, which leaves room for the family above it. */}
+        <p
+          className={cn(
+            'font-display',
+            dense ? 'text-3xl md:text-4xl' : large ? 'text-3xl md:text-5xl' : 'text-xl',
+          )}
+        >
+          {r.answer}
+        </p>
         {r.correctPlayers.length > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5 font-medium">
             <span>Knew it outright:</span>

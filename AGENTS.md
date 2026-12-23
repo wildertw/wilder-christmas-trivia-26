@@ -80,6 +80,21 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   The host token is separate from any player seat.
 - **TV mode** in the join picker (`play.$code.tsx`) is a plain link to `/tv/CODE` for a computer that
   only drives the TV. It never calls `join`, so it isn't in `players`, `PROFILES` or any counts.
+- **Family animations** (`src/components/game/show/`, art in `public/show/`): `PageCast` draws the family
+  with three.js, loaded on demand (`choreography.ts`), and shows still artwork for reduced motion, no WebGL
+  or while loading. They appear on every screen **except** the question ones: keep `bluff`, `review`, `read`,
+  `vote`, the TV's staged reveal and the question bank clear. `reactions.ts`/`program.ts` turn public results
+  into moves, and only once the reveal is done, so they can't spoil it. On the TV results board the cast only
+  uses the height the answers leave free (`.tv-results-cast`). The canvas is taller than its box (`HEADROOM`,
+  `FOOTROOM` in `program.ts`) so close-ups grow over the page above instead of being cut off. A cast with
+  `rotate` shuffles through every scene without repeats (`playlist` in `program.ts`; new gags in `acts` join
+  in automatically); `loop` repeats one prop scene. Results casts play the real reaction only. **Big scenes** (`takesOver`: gags and
+  specialties) play at nearly screen size where the cast has `spotlight`: `always` (TV lobby), `idle` (home,
+  phone lobby; not while someone is using the page) or `tap` (host lobby). `choreography.ts` moves the canvas
+  into a fixed `.cast-spotlight` layer in `<body>` and back; any tap, key or scroll ends the scene early. On
+  the TV they play beside the QR code so it stays scannable. The TV lobby's **Play intro** button plays
+  `intro.mp4` (`phone.mp4` in portrait). `FamilyShow.tsx`/`stage.ts` are the package's standalone preview stage;
+  no route mounts them.
 - Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
   falling back to any unused question. The last round (`totalRounds`) is double points.
 - **Question plan** (`rooms.question_plan`, type `QuestionPlan`): `random`, `selected` (ordered `queue`,
@@ -91,8 +106,10 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   `"title — storyline"`. Bank edits in this category must keep an existing poster's prompt and answer.
 - A removed player can still appear in `ballot_options.author_ids`. Scoring drops awards for players who
   are gone (`toReveal`), because a `score_events` row for a deleted player fails its foreign key.
-- **TV sizing**: nobody can scroll a TV, so wrap each TV column in `FitToScreen`
-  (`components/game/FitToScreen.tsx`), which shrinks it until it fits. `RevealShow` fits its own cards.
+- **TV sizing**: nobody can scroll a TV, so each TV column in a round is wrapped in `FitToScreen`
+  (`components/game/FitToScreen.tsx`), which shrinks it until it fits, then hands any spare height to
+  flex children (the results cast). The lobby sizes itself in `lobby.css` and `RevealShow` fits its own
+  cards, so those pass `off`; so does the finale's leaderboard.
   Check TV changes with 8 players, 140-character bluffs and a poster round at 1920×1080 and 1280×720.
 - During the staged reveal, render the round header with `headerDuringShow`: in a poster round the
   revealed prompt and poster are the answer.

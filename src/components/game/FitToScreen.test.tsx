@@ -9,9 +9,9 @@ const columnHeight = (full: number) =>
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => full * zoom())
 const screenWidth = (wide: boolean) =>
   vi.stubGlobal('matchMedia', () => ({ matches: wide }) as MediaQueryList)
-const show = (off = false) =>
+const show = () =>
   render(
-    <FitToScreen as="main" off={off}>
+    <FitToScreen as="main">
       <p>Ballot</p>
     </FitToScreen>,
   )
@@ -50,11 +50,25 @@ describe('FitToScreen', () => {
     expect(zoom()).toBe(1)
   })
 
-  it('does nothing on a phone, or during the staged reveal', () => {
+  it('does nothing on a phone', () => {
     columnHeight(window.innerHeight * 2)
-    show(true).unmount()
+
     screenWidth(false)
     show()
     expect(zoom()).toBe(1)
+  })
+})
+
+describe('FitToScreen spare height', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('stretches short content to the bottom of the screen, so a cast can fill the gap', () => {
+    screenWidth(true)
+    columnHeight(100)
+    show()
+    expect(card().style.minHeight).toBe(`${window.innerHeight - BOTTOM_GAP}px`)
   })
 })

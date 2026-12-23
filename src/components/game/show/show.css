@@ -1,0 +1,320 @@
+.wd-stage {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  color: ivory;
+  user-select: none;
+  touch-action: manipulation;
+  box-sizing: border-box;
+  line-height: 1.2;
+  font-family: var(--font-body, ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif);
+}
+.wd-stage * {
+  box-sizing: border-box;
+}
+.wd-theatre,
+.wd-intro {
+  background: #032238;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+}
+.wd-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  cursor: pointer;
+}
+.wd-stage button,
+.wd-stage select {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  margin: 0;
+  background: none;
+  outline-offset: 2px;
+}
+.wd-stage button:focus-visible,
+.wd-stage select:focus-visible {
+  outline: 3px solid #ffcb5c;
+}
+.wd-world,
+.wd-background,
+.wd-gl,
+.wd-snow,
+.wd-splat,
+.wd-flash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.wd-background {
+  background-position: center;
+  background-size: 100% 100%;
+  transform: scale(1.022);
+}
+.wd-stage .wd-logo {
+  position: absolute;
+  z-index: 1;
+  top: 4.2%;
+  left: 50%;
+  width: min(69cqw, 96cqh);
+  transform: translateX(-50%);
+  transform-origin: 50% 23%;
+  filter: drop-shadow(0 5px 3px #08051655);
+}
+.wd-marquee {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.wd-snow i {
+  position: absolute;
+  top: 0;
+  display: block;
+  border-radius: 100%;
+  background: white;
+  aspect-ratio: 1;
+  box-shadow: 0 0 6px 1px #cdecff77;
+}
+.wd-gl {
+  z-index: 2;
+  display: block;
+}
+.wd-stage .wd-hit {
+  position: absolute;
+  display: block;
+  pointer-events: auto;
+  padding: 0;
+  transform: translate(-50%, -100%);
+  border-radius: 45%;
+}
+.wd-stage .wd-hit:disabled {
+  cursor: default;
+}
+.wd-hit img {
+  display: block;
+  position: absolute;
+  bottom: -3%;
+  left: 50%;
+  transform: translateX(-50%);
+  height: calc(var(--wd-h) * var(--wd-factor));
+  max-width: none;
+}
+.wd-hit span {
+  opacity: 0;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  background: #062d32;
+  color: #fff7cb;
+  padding: 5px 11px;
+  font-size: clamp(12px, 1.35cqw, 20px);
+  font-weight: 800;
+  box-shadow: 0 2px 6px #04212d48;
+  border: 1.5px solid #f7c15b;
+  white-space: nowrap;
+  border-radius: 50px;
+  transform: translate(-50%, -90%);
+  transition: opacity 0.18s;
+  pointer-events: none;
+}
+.wd-hit:is(:focus-visible, :hover):enabled span {
+  opacity: 1;
+}
+.wd-splat,
+.wd-flash {
+  z-index: 28;
+  opacity: 0;
+}
+.wd-flash {
+  background: #fffcf2;
+}
+.wd-splat {
+  background:
+    radial-gradient(ellipse 23% 30% at 50% 49%, white 15%, #f6ffffb8 74%, transparent),
+    radial-gradient(ellipse 11% 16% at 38% 32%, #ecfaff 35%, transparent),
+    radial-gradient(ellipse 11% 13% at 62% 57%, #ffffff 49%, transparent),
+    radial-gradient(ellipse 8% 12% at 65% 23%, #fff 22%, transparent),
+    radial-gradient(ellipse 8% 9% at 34% 68%, #fff 44%, transparent);
+  filter: blur(3px);
+}
+.wd-stage .wd-skip,
+.wd-rail,
+.wd-note {
+  position: absolute;
+  z-index: 33;
+  bottom: calc(2.3cqh + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+.wd-stage .wd-skip {
+  left: auto;
+  right: 2%;
+  transform: none;
+  box-shadow: 0 2px 5px #03283544;
+  background: #082c39b0;
+  border-radius: 99px;
+  padding: 9px 19px;
+  font-weight: 700;
+}
+.wd-caption,
+.wd-note {
+  color: #103657;
+  font-weight: 760;
+  letter-spacing: 0.025em;
+  font-size: clamp(12px, min(1.4cqw, 1.95cqh), 23px);
+  text-shadow: 0 1px 4px #fff9;
+}
+.wd-controls {
+  margin-top: 1.05cqh;
+  display: flex;
+  align-items: center;
+  border-radius: 80px;
+  padding: 4px;
+  color: #fff5dc;
+  background: linear-gradient(#0d5144, #09312f);
+  box-shadow:
+    0 3px 0 #472717,
+    0 7px 14px #0b183447,
+    inset 0 0 0 2px #edb453,
+    inset 0 0 0 3px #7c491b;
+  font-size: clamp(12px, min(1.3cqw, 2cqh), 23px);
+  font-weight: 750;
+}
+.wd-controls button,
+.wd-controls select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(32px, 5cqh, 52px);
+  padding: 0 min(1.25cqw, 2.1cqh);
+  border-radius: 50px;
+}
+.wd-controls button:first-child {
+  padding-inline: 0.85em;
+}
+.wd-controls label {
+  position: relative;
+  color: #ffdb7b;
+}
+.wd-controls select {
+  appearance: none;
+  padding-right: 2em;
+  text-align: center;
+}
+.wd-controls select option {
+  background: #103a34;
+  color: ivory;
+}
+.wd-controls svg {
+  width: 1.18em;
+  height: 1.18em;
+}
+.wd-controls label svg {
+  position: absolute;
+  right: 0.55em;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.wd-controls :is(button, select):hover {
+  background: #ffffff19;
+}
+.wd-lobby,
+.wd-score {
+  width: 100%;
+  height: clamp(100px, min(14vw, 23svh), 320px);
+}
+.wd-score {
+  height: 90px;
+}
+@container (aspect-ratio < 1.23) {
+  .wd-stage .wd-logo {
+    top: 3.8%;
+    width: min(89cqw, 65cqh);
+  }
+  .wd-background {
+    background-size: 100% 100%;
+    height: 64%;
+  }
+  .wd-background::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 74%;
+    height: 90%;
+    background: inherit;
+    background-size: 100% 372%;
+    background-position: center bottom;
+    mask-image: linear-gradient(transparent, #000 20%);
+  }
+  .wd-rail {
+    bottom: max(1.4cqh, env(safe-area-inset-bottom, 0px));
+  }
+  .wd-controls {
+    font-size: min(3.1cqw, 1.9cqh);
+  }
+  .wd-controls button,
+  .wd-controls select {
+    min-height: 38px;
+  }
+}
+@container (height < 500px) {
+  .wd-rail {
+    bottom: 1.7cqh;
+  }
+  .wd-controls {
+    font-size: clamp(10px, 3.1cqh, 13px);
+  }
+  .wd-controls button,
+  .wd-controls select {
+    min-height: 26px;
+  }
+  .wd-caption {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wd-hit span {
+    transition: none;
+  }
+  .wd-snow {
+    display: none;
+  }
+}
+.wd-hit {
+  transform-origin: 50% 100%;
+}
+.wd-cinema {
+  position: absolute;
+  inset: 0;
+  background: #042331;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  z-index: 40;
+  text-align: center;
+}
+.wd-cinema video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.wd-cinema p {
+  font: 600 14px system-ui;
+  margin: 0.65rem;
+}
+.wd-fallback canvas {
+  visibility: hidden;
+}

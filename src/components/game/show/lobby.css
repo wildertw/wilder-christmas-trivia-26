@@ -1,0 +1,270 @@
+.tv-lobby {
+  --side: clamp(16px, 2.2vw, 50px);
+  flex: 1;
+  display: grid;
+  grid-template-columns: 31% minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 0 3vw;
+  padding: 0 var(--side);
+  align-items: center;
+}
+
+.lobby-ticket {
+  grid-row: span 2;
+  margin-bottom: min(4svh, 36px);
+  min-width: 0;
+}
+.lobby-ticket .marquee {
+  padding: min(2vw, 3svh);
+  gap: min(1.1vw, 1.8svh);
+  text-align: center;
+}
+.lobby-ticket [role='img'] {
+  width: min(92%, 34svh, 365px) !important;
+  height: auto !important;
+  aspect-ratio: 1;
+}
+.lobby-ticket p:first-of-type {
+  font-size: clamp(13px, 1.4vw, 26px);
+}
+.lobby-ticket p:last-of-type {
+  font-size: min(5vw, 8svh, 105px);
+  padding-left: 0.2em;
+}
+.lobby-show {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: min(2.2svh, 2vw);
+  padding-top: 2svh;
+}
+.lobby-show h1 {
+  font-size: min(7.4vw, 14svh, 180px);
+}
+.lobby-show > div:first-child > p:first-child {
+  font-size: min(1.75vw, 3.4svh);
+}
+.lobby-show > div:first-child > p:last-child {
+  font-size: min(3.3vw, 6svh);
+}
+.lobby-show > p {
+  font-size: min(2.05vw, 3.6svh);
+}
+.lobby-show > p[role='status'] {
+  font-size: min(2.18vw, 3.7svh);
+  text-wrap: balance;
+}
+.lobby-show ul {
+  gap: min(0.74vw, 1.15svh);
+}
+.lobby-show li {
+  font-size: clamp(14px, min(1.54vw, 2.95svh), 36px);
+}
+.lobby-show li.pop-in {
+  gap: 0.48em;
+  padding: 0.23em 0.65em 0.23em 0.23em;
+}
+.lobby-show li > span {
+  width: 2.35em;
+  height: 2.35em;
+  font-size: inherit;
+}
+.lobby-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding-block: 0.2rem;
+}
+.lobby-foot {
+  min-width: 0;
+}
+@media (max-width: 759px) and (orientation: portrait) {
+  .tv-lobby {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5svh;
+    padding: 1svh 3vw;
+  }
+  .lobby-ticket {
+    width: min(88vw, 420px);
+    margin: 0;
+  }
+  .lobby-ticket .marquee {
+    padding: 1.2svh;
+    gap: 1svh;
+  }
+  .lobby-ticket [role='img'] {
+    width: min(43vw, 22svh) !important;
+  }
+  .lobby-ticket p:last-of-type {
+    font-size: min(7.5vw, 5svh);
+  }
+  .lobby-show {
+    gap: 1.25svh;
+    padding-top: 0;
+  }
+  .lobby-show h1 {
+    font-size: 10.9vw;
+  }
+  .lobby-show > div:first-child > p:first-child {
+    font-size: 2.75vw;
+  }
+  .lobby-show > div:first-child > p:last-child {
+    font-size: 4vw;
+  }
+  .lobby-show > p,
+  .lobby-show > p[role='status'] {
+    font-size: 3.5vw;
+  }
+  .lobby-show li {
+    font-size: clamp(10px, 3.1vw, 16px);
+  }
+  .lobby-foot {
+    width: 100%;
+  }
+  .lobby-foot .wd-lobby {
+    height: min(18vw, 10svh);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .lobby-show {
+    gap: 0.9svh;
+  }
+  .lobby-show li {
+    font-size: min(1.55vw, 3.1svh);
+  }
+  .lobby-show > p[role='status'] {
+    font-size: 3.1svh;
+  }
+  .lobby-ticket .marquee {
+    gap: 1svh;
+    padding: 2svh 1vw;
+  }
+  .lobby-controls {
+    padding: 0;
+  }
+  .lobby-controls button {
+    font-size: 12px;
+    height: 27px;
+  }
+  .lobby-foot .wd-lobby {
+    height: 19svh;
+  }
+}
+
+.tv-finale .marquee > div {
+  flex-wrap: wrap;
+}
+.tv-finale [aria-label='Podium'] > div {
+  width: min(26%, 112px);
+}
+.tv-finale [aria-label='Podium'] > div > div {
+  width: 100%;
+}
+.tv-finale .marquee > p.font-display.gold-text {
+  overflow-wrap: anywhere;
+  font-size: clamp(2.5rem, 6vw, 6rem);
+}
+@media (min-width: 1024px) {
+  .tv-finished {
+    padding-block: 1.9svh;
+    align-items: center;
+  }
+  .tv-finished aside > :not(:last-child) {
+    margin-bottom: 1.35svh;
+  }
+  .tv-finished aside > div:first-child [role='img'] {
+    width: min(12svh, 120px) !important;
+    height: auto !important;
+    aspect-ratio: 1;
+    flex: none;
+  }
+  .tv-finished aside .card-panel {
+    padding: 1.25svh;
+  }
+  .tv-finished aside ol li {
+    padding-block: 0.42svh;
+    font-size: min(2.7svh, 24px);
+  }
+  .tv-finished aside ol li > span:nth-child(2) {
+    width: min(4.5svh, 44px);
+    height: min(4.5svh, 44px);
+  }
+  .tv-finale > :not(:last-child) {
+    margin-bottom: 2.9svh;
+  }
+  .tv-finale > div:first-child h1 {
+    font-size: 5.2svh;
+  }
+  .tv-finale > div:first-child p {
+    font-size: min(1.55svh, 20px);
+  }
+  .tv-finale .marquee {
+    padding: 1.6svh;
+  }
+  .tv-finale .marquee > svg {
+    height: 5svh;
+    width: 5svh;
+  }
+  .tv-finale .marquee > p {
+    font-size: min(2.8svh, 32px);
+    margin-top: 0.58svh;
+  }
+  .tv-finale .marquee > p.font-display.gold-text {
+    font-size: min(6.6svh, 5vw);
+  }
+  .tv-finale .marquee > div {
+    margin-top: 1svh;
+  }
+  .tv-finale .marquee > div > span {
+    width: 8svh;
+    height: 8svh;
+  }
+  .tv-finale .cast-window.standings {
+    height: 15.2svh;
+  }
+  .tv-finale [aria-label='Podium'] > div > span {
+    width: 5.5svh;
+    height: 5.5svh;
+  }
+  .tv-finale [aria-label='Podium'] > div > p {
+    font-size: min(2.3svh, 22px);
+  }
+  .tv-finale [aria-label='Podium'] > div > div {
+    height: 8svh;
+    font-size: min(3.6svh, 34px);
+  }
+  .tv-finale [aria-label='Podium'] > div > div.h-28 {
+    height: 6.5svh;
+  }
+  .tv-finale [aria-label='Podium'] > div > div.h-20 {
+    height: 5svh;
+  }
+}
+
+/* Results: the answers come first. The cast fills the height they leave (up to 165px) and steps
+   off when there is no room, so it never pushes the board off the bottom of the TV. */
+.tv-results-cast {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 165px;
+  margin-block: 0;
+  container-type: size;
+}
+.tv-results-cast .cast-window.standings {
+  height: 100%;
+}
+@container (max-height: 59px) {
+  .tv-results-cast .cast-window.standings {
+    display: none;
+  }
+}
+@media (max-width: 1023px) {
+  .tv-results-cast {
+    flex: none;
+    height: 110px;
+  }
+}

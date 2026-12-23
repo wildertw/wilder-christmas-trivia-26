@@ -20,7 +20,8 @@ export function zoomToFit(card: HTMLElement, content: HTMLElement, space: number
 
 /**
  * One column of the TV page. Nobody can scroll a TV, and a mini PC may use display scaling, so
- * a big party's ballot or leaderboard shrinks until it fits. Content that fits stays full size.
+ * a big party's ballot or leaderboard shrinks until it fits. Content that fits stays full size,
+ * and a `flex-1` child gets the height that is left over.
  */
 export function FitToScreen({
   as: Tag,
@@ -30,7 +31,7 @@ export function FitToScreen({
 }: {
   as: 'main' | 'aside'
   className?: string
-  /** Leave the size alone (the staged reveal fits its own cards). */
+  /** Just render the element, for screens that do their own sizing. */
   off?: boolean
   children: React.ReactNode
 }) {
@@ -40,12 +41,16 @@ export function FitToScreen({
 
   const fit = () => {
     if (!frame.current || !content.current || !card.current) return
-    if (off || !window.matchMedia?.(SIDE_BY_SIDE).matches) {
+    // Measure the content alone, without the spare height handed out last time.
+    card.current.style.minHeight = ''
+    if (!window.matchMedia?.(SIDE_BY_SIDE).matches) {
       card.current.style.zoom = '1'
       return
     }
     const top = frame.current.getBoundingClientRect().top + window.scrollY
-    zoomToFit(card.current, content.current, window.innerHeight - top - BOTTOM_GAP)
+    const space = window.innerHeight - top - BOTTOM_GAP
+    zoomToFit(card.current, content.current, space)
+    card.current.style.minHeight = `${Math.floor(space / Number(card.current.style.zoom))}px`
   }
   const latest = useRef(fit)
 
@@ -70,12 +75,15 @@ export function FitToScreen({
       watcher?.disconnect()
       window.removeEventListener('resize', later)
     }
-  }, [])
+  }, [off])
 
+  if (off) return <Tag className={className}>{children}</Tag>
   return (
-    <Tag ref={frame as React.RefObject<HTMLDivElement>} className={className}>
+    <Tag ref={frame as React.RefObject<HTMLDivElement>} className="min-w-0 self-stretch">
       <div ref={content}>
-        <div ref={card}>{children}</div>
+        <div ref={card} className={className}>
+          {children}
+        </div>
       </div>
     </Tag>
   )
