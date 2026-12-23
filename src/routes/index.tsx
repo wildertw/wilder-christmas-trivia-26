@@ -132,7 +132,7 @@ function Home() {
             </Label>
           </div>
           <div className="cast-push" data-wilder-zone="">
-            <PageCast story="push" who="Jimmy" />
+            <PageCast story="push" who="Jimmy" loop />
             <Button
               type="submit"
               size="lg"

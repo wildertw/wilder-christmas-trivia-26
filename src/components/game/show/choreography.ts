@@ -13,7 +13,14 @@ import {
 } from './program'
 
 const { sin, cos, PI, min, max } = Math
-export type Shot = { story: Story; who: Name; start: number; responses?: Responses }
+export type Shot = {
+  story: Story
+  who: Name
+  start: number
+  responses?: Responses
+  /** After packing up, come back (the show goes on) instead of leaving for good. */
+  returns?: boolean
+}
 export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLImageElement[]) {
   const { cast, renderer, scene, camera, resize, dispose, ball } = makeStage(canvas, ids, images)
   const host = canvas.parentElement!
@@ -169,8 +176,10 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
           }
           case 'peek': {
             const near = envelope(t, 0.05, 4.56, 0.64),
-              noticed = envelope(t, 1.12, 2.99, 0.41)
-            x += (-0.124 + noticed * 0.167 - x) * near
+              noticed = envelope(t, 0.8, 3.95, 0.45)
+            // Lean in far enough to be seen whole, however narrow the screen.
+            const inside = max(0.043, (0.24 * h) / width)
+            x += (-0.124 + noticed * (0.124 + inside) - x) * near
             h += (height * 1.06 - h) * focus
             feet += (0.965 - feet) * focus
             roll = -0.395 * noticed
@@ -302,7 +311,9 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
             break
           case 'pack':
             walk = envelope(t, 2.04, sec, 0.32)
-            x += (1.35 - x) * smooth((t - 2.11) / 3.01)
+            x +=
+              (1.35 - x) *
+              (shot?.returns ? envelope(t, 2.11, sec - 0.05, 1.4) : smooth((t - 2.11) / 3.01))
             break
           case 'welcome':
             move = m.dog ? 'signature' : 'wave'
@@ -333,7 +344,7 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
         m.body.rotation.y = 0
         m.face.blink.value = 0
       }
-      if (on) special(m, story, t, focus, fall)
+      if (on) special(m, story, t, focus, fall, shot?.returns)
       m.base.scale.set((mirror * h) / 307, h / 307, h / 307)
       m.base.rotation.z = roll
       m.base.position.set(
@@ -385,6 +396,7 @@ function special(
   t: number,
   p: number,
   fall: number,
+  returns = false,
 ) {
   const { body, spin, head, arms, legs } = m
   const both = (out: number, up: number, front: number) =>
@@ -427,7 +439,7 @@ function special(
   }
   if (story === 'pack') {
     const stoop = envelope(t, 0.05, 1.77, 0.4)
-    m.suitcase.visible = t > 0.45
+    m.suitcase.visible = t > 0.45 && !(returns && t > 3.9)
     spin.rotation.z = -0.27 * stoop
     head.rotation.x += 0.18 * p
     head.rotation.z -= 0.12 * p

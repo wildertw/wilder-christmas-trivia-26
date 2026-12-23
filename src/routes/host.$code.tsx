@@ -954,7 +954,7 @@ function RoomTab({ code, token }: { code: string; token: string | null }) {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="card-panel p-5 flex flex-col items-center gap-3 text-center">
-        <PageCast size="pair" who="Jamie" story="snow" />
+        <PageCast size="pair" who="Jamie" story="snow" loop />
         <h2 className="font-display text-primary text-xl">Players join here</h2>
         <QrCode value={url} size={220} label={`QR code to join room ${code}`} />
         <p className="font-display text-4xl tracking-[0.2em] text-primary">{code}</p>

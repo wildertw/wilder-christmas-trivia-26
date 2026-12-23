@@ -40,18 +40,6 @@ export const acts = {
 export type Special = keyof typeof acts
 export type Story =
   Special | 'wave' | 'victory' | 'oops' | 'bluff' | 'waiting' | 'pack' | 'welcome' | 'cell'
-export const first: Record<Name, Special> = {
-  Ashley: 'peek',
-  Trey: 'knock',
-  Harriett: 'straighten',
-  Richard: 'glasses',
-  Parker: 'glass',
-  Autumn: 'crawl',
-  Jamie: 'drop',
-  Jimmy: 'snow',
-  Ben: 'gift',
-  AutumnDog: 'gift',
-}
 const partners: Record<Name, Special> = {
   Ashley: 'dance',
   Trey: 'dance',
@@ -65,20 +53,6 @@ const partners: Record<Name, Special> = {
   AutumnDog: 'gift',
 }
 export const duet = (who: Name) => partners[who]
-export const surprises: Special[] = ['freeze', 'wall', 'shake', 'lights']
-export const house: Special[] = [
-  'straighten',
-  'dance',
-  'knock',
-  'snow',
-  'glasses',
-  'crawl',
-  'snooze',
-  'gift',
-  'glass',
-  'peek',
-  'drop',
-]
 /** Extra canvas above and below the cast's box, as a share of its height. */
 export const HEADROOM = 0.5
 export const FOOTROOM = 0.12
@@ -88,6 +62,56 @@ export const duration = (story: Story) =>
   story === 'snow' ? 5.7 : story === 'pack' ? 5.8 : story === 'freeze' ? 3.15 : 4.9
 export function roster(story: Story, who: Name): Name[] {
   return Object.hasOwn(acts, story) ? acts[story as Special] : [who]
+}
+export type Scene = { who: Name; story: Story }
+/** Scenes built around a prop on the page (the Create button, the scoreboard). They play there. */
+const needsProp: Story[] = ['push', 'hang']
+const gags = (Object.keys(acts) as Special[]).filter((story) => !needsProp.includes(story))
+/** Moves everyone can do. Each character's own specialty is `cell`. */
+export const anyone: Story[] = ['wave', 'victory', 'bluff', 'oops', 'waiting', 'pack']
+
+/** Everything one character can do. `cast` is who is on hand to play the other parts. */
+export function scenesFor(who: Name, cast: readonly Name[], reactions = true): Scene[] {
+  const mine = gags.filter((g) => {
+    const players: Name[] = acts[g]
+    return players.includes(who) && players.every((name) => cast.includes(name))
+  })
+  return [...mine, 'cell' as const, ...(reactions ? anyone : [])].map((story) => ({ who, story }))
+}
+/** One pass of the full family's show: every gag, every specialty, and each shared move once. */
+export function companyScenes(random: () => number = Math.random): Scene[] {
+  const leads = shuffle(family, random)
+  return [
+    ...gags.map((story): Scene => ({ who: acts[story][0], story })),
+    ...family.map((who): Scene => ({ who, story: 'cell' })),
+    ...anyone.map((story, i): Scene => ({ who: leads[i], story })),
+  ]
+}
+export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const list = [...items]
+  for (let i = list.length - 1; i > 0; i--) {
+    const k = Math.floor(random() * (i + 1))
+    ;[list[i], list[k]] = [list[k], list[i]]
+  }
+  return list
+}
+/**
+ * Deal scenes in random order. Nothing repeats until the whole list has played, and a new pass
+ * never opens with the scene that just finished.
+ */
+export function playlist(scenes: () => Scene[], random: () => number = Math.random) {
+  let deck: Scene[] = []
+  let last: Scene | undefined
+  return (): Scene => {
+    if (!deck.length) {
+      deck = shuffle(scenes(), random)
+      const top = deck[deck.length - 1]
+      if (deck.length > 1 && last && top.story === last.story && top.who === last.who)
+        deck.unshift(deck.pop()!)
+    }
+    last = deck.pop()!
+    return last
+  }
 }
 export function resultMove(
   round: Pick<PublicRound, 'phase' | 'reveal'>,

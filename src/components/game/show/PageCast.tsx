@@ -3,13 +3,14 @@ import { Pause, Play } from 'lucide-react'
 import type { Name } from './faces'
 import {
   stageOrder,
-  house,
-  first,
   duet,
-  surprises,
   duration,
   roster,
+  companyScenes,
+  playlist,
+  scenesFor,
   type Responses,
+  type Scene,
   type Story,
 } from './program'
 import type { Shot } from './choreography'
@@ -22,7 +23,10 @@ type Props = {
   story?: Story
   size?: Size
   className?: string
+  /** Keep performing: shuffle through every scene this cast can play. */
   rotate?: boolean
+  /** Keep performing this one scene, with a pause in between. */
+  loop?: boolean
   label?: string
   responses?: Responses
   greeting?: string
@@ -35,6 +39,7 @@ export function PageCast({
   size = 'solo',
   className = '',
   rotate = false,
+  loop = false,
   label,
   greeting,
   responses,
@@ -49,7 +54,7 @@ export function PageCast({
   )
   const responseKey = JSON.stringify(responses)
   const key = ids.join('|')
-  const tapCounts = useRef<Partial<Record<Name, number>>>({})
+  const taps = useRef<Partial<Record<Name, () => Scene>>>({})
   const previous = useRef(greeting)
   const pending = useRef<Name | null>(null)
   useEffect(() => {
@@ -77,29 +82,20 @@ export function PageCast({
       idleAt = 0
     let engine: ReturnType<typeof import('./choreography').pageStage> | undefined
     let shot: Shot | undefined
-    let bag: Story[] = [],
-      round = 0
+    const deal = playlist(() => (company ? companyScenes() : scenesFor(who, cast)))
     const run = (name: Name, act: Story, scores?: Responses) => {
       if (!live || !engine || motion.matches) return
-      shot = { story: act, who: name, start: clock, responses: scores }
+      shot = { story: act, who: name, start: clock, responses: scores, returns: rotate }
       el.dataset.act = act
       el.dataset.lead = name
-      idleAt = clock + duration(act) + 5 + Math.random() * 6
+      idleAt = clock + duration(act) + (rotate ? 2 + Math.random() * 3 : 8 + Math.random() * 8)
       paint()
     }
     function next() {
+      if (loop) return run(who, story)
       if (!rotate) return
-      if (company) {
-        if (!bag.length) bag = round++ === 0 ? house.filter((x) => x !== story) : [...house]
-        const pool = Math.random() < 0.095 ? surprises : bag
-        const k = Math.floor(Math.random() * pool.length)
-        const act = pool[k]
-        if (pool === bag) bag.splice(k, 1)
-        run(roster(act, who)[0], act)
-      } else {
-        const solo: Story[] = [duet(who), 'waiting', first[who], 'wave']
-        run(who, solo[round++ % solo.length])
-      }
+      const scene = deal()
+      run(scene.who, scene.story)
     }
     function schedule() {
       if (
@@ -110,7 +106,7 @@ export function PageCast({
         !hold &&
         !motion.matches &&
         !document.hidden &&
-        (rotate || shot)
+        (rotate || loop || shot)
       )
         raf = requestAnimationFrame(tick)
     }
@@ -133,7 +129,10 @@ export function PageCast({
         clock - shot.start >=
           duration(Object.values(shot.responses ?? {}).includes('pack') ? 'pack' : shot.story)
       ) {
-        if (shot.story === 'pack' || Object.values(shot.responses ?? {}).includes('pack')) {
+        if (
+          (shot.story === 'pack' && !shot.returns) ||
+          Object.values(shot.responses ?? {}).includes('pack')
+        ) {
           engine?.draw(clock, shot)
           el.dataset.act = 'departed'
           return
@@ -231,7 +230,7 @@ export function PageCast({
       canvas.removeEventListener('webglcontextlost', showPoster)
       showPoster()
     }
-  }, [key, who, story, rotate, company, responseKey])
+  }, [key, who, story, rotate, loop, company, responseKey])
   useEffect(() => {
     if (greeting && previous.current !== undefined) {
       const newcomer = stageOrder.find(
@@ -246,24 +245,13 @@ export function PageCast({
     previous.current = greeting
   }, [greeting, paused])
   function trigger(id: Name) {
-    const n = tapCounts.current[id] ?? 0
-    tapCounts.current[id] = n + 1
-    const pool: Story[] = company
-      ? [
-          first[id],
-          duet(id),
-          id === 'AutumnDog'
-            ? 'lights'
-            : id === 'Parker'
-              ? 'shake'
-              : id === 'Trey'
-                ? 'wall'
-                : 'freeze',
-        ]
-      : rotate
-        ? [first[id], duet(id), 'waiting']
-        : [story]
-    controls.current?.start(id, pool[n % pool.length])
+    // Taps deal from the character's own shuffled scenes. On results screens, leave out the
+    // reactions, so a tap can't make it look like someone won or lost.
+    const next = (taps.current[id] ??= playlist(() =>
+      company || rotate ? scenesFor(id, ids, !responses) : [{ who: id, story }],
+    ))
+    const scene = next()
+    controls.current?.start(company ? roster(scene.story, id)[0] : id, scene.story)
   }
   return (
     <div

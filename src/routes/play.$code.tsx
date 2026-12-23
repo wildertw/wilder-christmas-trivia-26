@@ -274,7 +274,7 @@ function JoinForm({
         >
           <ArrowLeft className="size-4" aria-hidden /> Back to family portraits
         </button>
-        <PageCast who="AutumnDog" story="gift" size="pair" />
+        <PageCast who="AutumnDog" story="gift" size="pair" loop />
         <h1 className="font-display text-2xl text-primary">Join as a guest</h1>
         <p className="text-muted-foreground text-sm">
           No account needed. This phone remembers you, so you can rejoin if the screen locks.
@@ -322,7 +322,7 @@ function JoinForm({
         {picked && !pickedTaken ? (
           <Corner who={picked} />
         ) : (
-          <PageCast className="mini-cast" story="peek" who="Ashley" />
+          <PageCast className="mini-cast" story="peek" who="Ashley" loop />
         )}
       </div>
       <ul className="grid grid-cols-3 gap-2.5 sm:gap-3" aria-label="Family profiles">
@@ -475,7 +475,7 @@ function PlayerGame({
             highlightId={me.id}
             title={`Players (${state.players.length})`}
           />
-          <PageCast who="Ben" story="hang" />
+          <PageCast who="Ben" story="hang" loop />
         </div>
       </div>
     )
