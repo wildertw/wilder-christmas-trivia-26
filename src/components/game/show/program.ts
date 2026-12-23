@@ -63,6 +63,17 @@ export const duration = (story: Story) =>
 export function roster(story: Story, who: Name): Name[] {
   return Object.hasOwn(acts, story) ? acts[story as Special] : [who]
 }
+/** Special scenes: these can take over the whole screen (see `spotlight` in PageCast). */
+export const takesOver = (story: Story) =>
+  story === 'cell' || (Object.hasOwn(acts, story) && !needsProp.includes(story))
+/** Where each of `count` people stands when the whole family fills the screen. */
+export function crowd(i: number, count: number, wide: boolean) {
+  const cols = wide ? 5 : 3,
+    rows = Math.ceil(count / cols),
+    row = Math.floor(i / cols),
+    inRow = Math.min(cols, count - row * cols)
+  return { x: ((i % cols) + 0.5 + (cols - inRow) / 2) / cols, row, rows, cols }
+}
 export type Scene = { who: Name; story: Story }
 /** Scenes built around a prop on the page (the Create button, the scoreboard). They play there. */
 const needsProp: Story[] = ['push', 'hang']

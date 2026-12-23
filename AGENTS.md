@@ -86,7 +86,11 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   uses the height the answers leave free (`.tv-results-cast`). The canvas is taller than its box (`HEADROOM`,
   `FOOTROOM` in `program.ts`) so close-ups grow over the page above instead of being cut off. A cast with
   `rotate` shuffles through every scene without repeats (`playlist` in `program.ts`; new gags in `acts` join
-  in automatically); `loop` repeats one prop scene. Results casts play the real reaction only. The TV lobby's **Play intro** button plays
+  in automatically); `loop` repeats one prop scene. Results casts play the real reaction only. **Big scenes** (`takesOver`: gags and
+  specialties) play at nearly screen size where the cast has `spotlight`: `always` (TV lobby), `idle` (home,
+  phone lobby; not while someone is using the page) or `tap` (host lobby). `choreography.ts` moves the canvas
+  into a fixed `.cast-spotlight` layer in `<body>` and back; any tap, key or scroll ends the scene early. On
+  the TV they play beside the QR code so it stays scannable. The TV lobby's **Play intro** button plays
   `intro.mp4` (`phone.mp4` in portrait). `FamilyShow.tsx`/`stage.ts` are the package's standalone preview stage;
   no route mounts them.
 - Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,

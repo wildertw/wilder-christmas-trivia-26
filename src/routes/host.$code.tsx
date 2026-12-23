@@ -626,6 +626,7 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
           story="snooze"
           who="Richard"
           rotate
+          spotlight="tap"
           greeting={state.players.map((p) => p.profile ?? '').join('|')}
         />
         <h2 className="font-display text-2xl text-primary">Waiting in the green room</h2>

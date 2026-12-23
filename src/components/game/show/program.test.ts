@@ -1,6 +1,8 @@
 import { it, expect } from 'vitest'
 import {
   acts,
+  crowd,
+  takesOver,
   anyone,
   companyScenes,
   playlist,
@@ -84,5 +86,21 @@ it('only deals scenes the cast on hand can play, and can leave out result reacti
     for (const { story } of scenes)
       expect(roster(story, who).every((name) => cast.includes(name))).toBe(true)
     for (const { story } of scenesFor(who, family, false)) expect(anyone).not.toContain(story)
+  }
+})
+it('takes over the screen for gags and specialties only', () => {
+  for (const { story } of companyScenes()) expect(takesOver(story)).toBe(!anyone.includes(story))
+  for (const story of ['push', 'hang', 'welcome', 'victory', 'oops'] as const)
+    expect(takesOver(story)).toBe(false)
+})
+it('gives everyone their own spot on screen when the whole family fills it', () => {
+  for (const wide of [true, false]) {
+    const spots = family.map((_, i) => crowd(i, family.length, wide))
+    expect(new Set(spots.map((s) => s.row + ':' + s.x)).size).toBe(family.length)
+    for (const s of spots) {
+      expect(s.x).toBeGreaterThan(0)
+      expect(s.x).toBeLessThan(1)
+      expect(s.row).toBeLessThan(s.rows)
+    }
   }
 })
