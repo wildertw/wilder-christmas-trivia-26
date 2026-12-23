@@ -4,6 +4,7 @@ import { names, type Name } from './faces'
 import { pose, smooth, envelope, type Move } from './moves'
 import {
   closeUp,
+  crowd,
   duration,
   FOOTROOM,
   HEADROOM,
@@ -20,6 +21,8 @@ export type Shot = {
   responses?: Responses
   /** After packing up, come back (the show goes on) instead of leaving for good. */
   returns?: boolean
+  /** Play it at (nearly) the size of the screen instead of inside the cast's strip. */
+  big?: boolean
 }
 export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLImageElement[]) {
   const { cast, renderer, scene, camera, resize, dispose, ball } = makeStage(canvas, ids, images)
@@ -31,11 +34,39 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
   const glass = host.querySelector<HTMLElement>('.cast-glass')!
   const string = host.querySelector<HTMLElement>('.cast-string')!
   const sleep = host.querySelector<HTMLElement>('.cast-zz')!
+  // Big scenes are drawn on a layer over the whole page. It lives in <body> because the pages
+  // around the strip use filters and transforms, which would trap a fixed element.
+  const layer = document.createElement('div')
+  layer.className = 'cast-spotlight'
+  layer.setAttribute('aria-hidden', 'true')
+  const drawn = [canvas, glass, sleep, string]
   let width = 1,
-    height = 1
+    height = 1,
+    screenW = 0,
+    screenH = 0
+  function enter() {
+    if (!layer.isConnected) {
+      document.body.append(layer)
+      layer.append(...drawn)
+      canvas.style.top = canvas.style.height = ''
+      screenW = 0
+    }
+    if (screenW === layer.clientWidth && screenH === layer.clientHeight) return
+    screenW = layer.clientWidth
+    screenH = layer.clientHeight
+    resize(screenW, screenH, min(1.5, window.devicePixelRatio || 1))
+  }
+  function leave() {
+    if (!layer.isConnected) return
+    buttons[0].before(...drawn)
+    layer.remove()
+    for (const o of [glass, sleep, string]) o.removeAttribute('style')
+    fit()
+  }
   function fit() {
     width = max(1, host.clientWidth)
     height = max(1, host.clientHeight)
+    if (layer.isConnected) return
     const above = Math.round(height * HEADROOM),
       below = Math.max(16, Math.round(height * FOOTROOM))
     resize(width, height, Math.min(2, window.devicePixelRatio || 1), above, below)
@@ -53,6 +84,19 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
     const t = clock - start,
       sec = duration(Object.values(shot?.responses ?? {}).includes('pack') ? 'pack' : story),
       inScene = !!shot && t >= 0 && t < sec
+    const big = inScene && !!shot.big
+    if (big) enter()
+    else leave()
+    const box = big ? host.getBoundingClientRect() : undefined
+    // The space a scene plays in, in px: the strip, or the whole screen.
+    const W = big ? screenW : width,
+      H = big ? screenH : height
+    // When the strip sits to one side (the TV lobby, next to the QR code), play on that side.
+    const aside = !!box && box.left + box.width / 2 > W * 0.55
+    const from0 = aside && box ? box.left / W : 0
+    const span = W * (1 - from0)
+    const at = (f: number) => from0 + (1 - from0) * f
+    const star = big ? min(H * 0.92, W * 1.25) : height * 0.91
     const power = inScene ? envelope(t, 0, sec, 0.61) : 0
     const players = roster(story, who)
     const narrow = group && width / height < 3.15 && height > 139
@@ -105,6 +149,9 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       let x = group ? (narrow ? ((i % 5) + 0.5) / 5 : side + ((1 - 2 * side) * i) / 9) : 0.5
       let feet = group ? yFloor : 0.938
       let h = group ? base * size : min(height * 0.85, width * 1.55) * (m.dog ? 1.38 : 1)
+      const home = { x, feet, h }
+      // (The dog is drawn low in its figure, and Parker's hair stands above it.)
+      const grown = !big ? star : m.dog ? min(star * 1.4, W * 1.6) : star * (m.baby ? 0.93 : 1)
       let walk = 0,
         move: Move | undefined,
         delay = 0,
@@ -119,9 +166,14 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       }
       if (solo && id !== ids[0]) {
         m.base.visible = on && focus > 0.005
-        h = min(height * 0.81, width * 0.86) * size
+        h = min(H * 0.81, W * 0.86) * size
         x = lead === 0 ? -0.2 : 1.2
       } else m.base.visible = true
+      if (box) {
+        // Same spot on the page, measured on the screen.
+        if (m.base.visible && !(solo && id !== ids[0])) x = (box.left + x * width) / W
+        feet = (box.top + feet * height) / H
+      }
       if (group && !shot?.responses && inScene && !on && story !== 'freeze') {
         h *= 1 - 0.17 * power
         if (story === 'snow' && t > 1.52 && t < 2.52) {
@@ -132,19 +184,20 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       }
       if (on) {
         if (duo) {
+          const tall = min(H * 0.864, span * 0.88) * size
+          // Room to throw a snowball without an arm leaving the screen.
+          const wing = max(0.203, big ? min(0.34, (0.38 * tall) / span) : 0)
           const target =
             story === 'snow'
-              ? lead
-                ? 0.797
-                : 0.203
-              : 0.5 + (lead ? 1 : -1) * min(0.228, (height / width) * 0.207)
+              ? at(lead ? 1 - wing : wing)
+              : at(0.5) + (lead ? 1 : -1) * min(0.228 * (1 - from0), (H / W) * 0.207)
           x += (target - x) * focus
-          h += (min(height * 0.864, width * 0.88) * size - h) * focus
+          h += (tall - h) * focus
           feet += (0.964 - feet) * focus
           walk = sin(focus * PI) * 0.76
         }
         if (
-          group &&
+          (group || big) &&
           !shot?.responses &&
           !duo &&
           story !== 'freeze' &&
@@ -154,22 +207,26 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
           story !== 'wall' &&
           story !== 'drop'
         ) {
-          x += (0.5 - x) * focus
+          x += (at(0.5) - x) * focus
           feet += (0.965 - feet) * focus
-          h += (height * 0.91 - h) * focus
+          h += (grown - h) * focus
+        } else if (big && !duo && story !== 'freeze') {
+          feet += (0.965 - feet) * focus
+          h += (grown - h) * focus
         }
         switch (story) {
           case 'knock':
           case 'glass': {
-            const close = envelope(t, 0.33, 4.47, 0.85)
-            h += (height * closeUp[story] - h) * close
+            const close = big ? focus : envelope(t, 0.33, 4.47, 0.85)
+            h += ((big ? grown : height * closeUp[story]) - h) * close
             walk = sin(close * PI)
             const fog = story === 'knock' ? envelope(t, 1.6, 3.85, 0.61) : envelope(t, 1, 4, 0.35)
             const wipe = smooth((t - 2.42) / 1.19)
             glass.style.opacity = String(fog * 0.82)
             glass.style.left = x * 100 + '%'
-            glass.style.top = feet * height - h + 'px'
+            glass.style.top = feet * H - h + 'px'
             glass.style.height = 0.62 * h + 'px'
+            glass.style.width = big ? 0.62 * h + 'px' : ''
             glass.style.setProperty('--wipe', story === 'glass' ? '0%' : wipe * 110 + '%')
             glass.dataset.kind = story
             break
@@ -178,11 +235,14 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
             const near = envelope(t, 0.05, 4.56, 0.64),
               noticed = envelope(t, 0.8, 3.95, 0.45)
             // Lean in far enough to be seen whole, however narrow the screen.
-            const inside = max(0.043, (0.24 * h) / width)
-            x += (-0.124 + noticed * (0.124 + inside) - x) * near
-            h += (height * 1.06 - h) * focus
+            const inside = max(0.043, (0.24 * h) / W)
+            const edge = big ? -(0.1 * h) / W : -0.124
+            const seen = edge + noticed * (inside - edge)
+            x += ((aside ? 1 - seen : seen) - x) * near
+            if (big) offset = -0.045 * h * noticed
+            else h += (height * 1.06 - h) * focus
             feet += (0.965 - feet) * focus
-            roll = -0.395 * noticed
+            roll = (aside ? 0.395 : -0.395) * noticed * (big ? min(1, (0.95 * W) / h) : 1)
             if (t > 1.78) {
               move = 'surprise'
               delay = 1.83
@@ -197,7 +257,8 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
             break
           case 'straighten':
             move = 'signature'
-            offset = -tilt * (narrow ? 0.28 : 0.86)
+            if (big) x += (at(group ? 0.27 : 0.5) - x) * focus
+            else offset = -tilt * (narrow ? 0.28 : 0.86)
             break
           case 'push':
             move = 'stop'
@@ -208,7 +269,8 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
           case 'drop':
             move = t < 1.37 ? 'victory' : 'surprise'
             delay = t < 1.37 ? 0 : 1.37
-            offset = drop * 12
+            if (big) x += (at(0.5) - x) * focus
+            offset = drop * 12 * min(2.2, H / height)
             break
           case 'hang':
             offset = -sag * 4
@@ -225,8 +287,8 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
               delay = t < 2.18 ? 0 : 2.18
               roll = 0.22 * grab * focus
             }
-            const separation = (h * 0.205) / width
-            x += (0.5 + (lead ? 1 : -1) * separation - x) * grab * focus
+            const separation = (h * 0.205) / W
+            x += (at(0.5) + (lead ? 1 : -1) * separation - x) * grab * focus
             x -= pull * 0.98
             walk += 0.81 * sin(pull * PI)
             break
@@ -248,14 +310,15 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
               move = 'nudge'
               delay = 1.2
               until = 3.19
-              x += ((0.11 * h) / width) * envelope(t, 1.48, 2.83, 0.45)
+              x += ((0.11 * h) / W) * envelope(t, 1.48, 2.83, 0.45)
             } else {
               move = t < 2.26 ? 'sleep' : 'surprise'
               delay = t < 2.26 ? 0 : 2.26
               until = t < 2.26 ? 2.55 : 3.92
               sleep.style.opacity = String(envelope(t, 0.55, 2.24, 0.25))
               sleep.style.left = x * 100 + '%'
-              sleep.style.top = feet * height - 0.92 * h + 'px'
+              sleep.style.top = feet * H - 0.92 * h + 'px'
+              sleep.style.fontSize = big ? 0.11 * h + 'px' : ''
             }
             break
           case 'crawl':
@@ -264,9 +327,13 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
             const progress = smooth((t - 0.49 - trail) / 2.9)
             // Turn around before the edge when the pair is large for the screen (phones).
             // (A crawling baby reaches further ahead than someone on their feet.)
-            const from = max(0.13, min(0.4, (0.36 * h) / width))
-            const to = min(0.875, 1 - min(0.4, ((story === 'crawl' ? 0.66 : 0.42) * h) / width))
-            x += (from + (to - from) * progress - x) * focus
+            const from = max(0.13, min(0.4, (0.36 * h) / span))
+            const to = min(
+              0.875,
+              1 - min(0.4, ((story === 'crawl' ? 0.66 : big ? 0.5 : 0.42) * h) / span),
+            )
+            if (big && m.baby) offset = -0.06 * h * focus
+            x += (at(from + (to - from) * progress) - x) * focus
             if (!lead) {
               move = 'sprint'
               walk = 0
@@ -282,17 +349,32 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
               move = 'surprise'
               until = 0.7
             }
+            if (big) {
+              // Everyone, caught mid-party, filling the screen.
+              const spot = crowd(i, cast.length, W > H)
+              const tall = min((H * 0.9) / spot.rows, (W * 1.5) / spot.cols) * size
+              x += (spot.x - x) * focus
+              feet += (0.5 + ((spot.row + 1) / spot.rows - 0.5) * 0.94 - feet) * focus
+              h += (tall - h) * focus
+            }
             break
-          case 'lights':
-            x += (1.13 - 1.4 * smooth((t - 0.31) / 3.88) - x) * focus
+          case 'lights': {
+            // Start and finish out of sight, however large the dog is.
+            const reach = big ? max(0, (0.4 * h) / W - 0.13) : 0
+            x += (1.13 + reach - (1.4 + 2 * reach) * smooth((t - 0.31) / 3.88) - x) * focus
             mirror = -1
             walk = 1
             string.style.opacity = String(focus)
             string.style.left = x * 100 + '%'
             break
+          }
           case 'wall': {
             const arrive = smooth((t - 0.15) / 1.28)
-            x += (0.14 + 0.54 * arrive - 0.108 * envelope(t, 1.42, 2.48, 0.23) - x) * focus
+            // Big: nose to the glass at 76%, whatever the shape of the screen.
+            const stop = big ? max(0.4, 0.76 - (0.2 * h) / span) : 0.68
+            x +=
+              (at(0.14 + (stop - 0.14) * arrive - 0.108 * envelope(t, 1.42, 2.48, 0.23)) - x) *
+              focus
             walk = t < 1.4 ? 0.9 : 0
             if (t >= 1.4) {
               move = 'surprise'
@@ -301,8 +383,8 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
               roll = 0.33 * envelope(t, 1.41, 2.48, 0.24)
             }
             glass.style.opacity = String(envelope(t, 1.36, 2.67, 0.12))
-            glass.style.left = '76%'
-            glass.style.top = glass.style.height = ''
+            glass.style.left = at(0.76) * 100 + '%'
+            glass.style.top = glass.style.height = glass.style.width = ''
             glass.dataset.kind = 'wall'
             break
           }
@@ -348,17 +430,19 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       m.base.scale.set((mirror * h) / 307, h / 307, h / 307)
       m.base.rotation.z = roll
       m.base.position.set(
-        x * width,
-        (1 - feet) * height - offset,
+        x * W,
+        (1 - feet) * H - offset,
         (feet - 0.5) * 400 + focus * 500 + (m.baby || m.dog ? 60 : 0),
       )
       const b = buttons[i]
       if (b) {
-        b.style.left = x * 100 + '%'
-        b.style.top = feet * 100 + '%'
-        b.style.width = min(group ? width / (narrow ? 5 : 10) : width, max(40, h * 0.5)) + 'px'
+        // In a big scene the buttons stay with the row, clear of the page's own controls.
+        const spot = big ? home : { x, feet, h }
+        b.style.left = spot.x * 100 + '%'
+        b.style.top = spot.feet * 100 + '%'
+        b.style.width = min(group ? width / (narrow ? 5 : 10) : width, max(40, spot.h * 0.5)) + 'px'
         // Never taller than the box: a close-up must not block the page's own buttons above it.
-        b.style.height = min((m.dog ? 0.57 : 0.99) * h, feet * height) + 'px'
+        b.style.height = min((m.dog ? 0.57 : 0.99) * spot.h, spot.feet * height) + 'px'
         b.style.zIndex = String(3 + Math.round(focus * 5))
       }
       return { x, feet, h }
@@ -371,12 +455,18 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       if (u >= 0 && u <= 1 && from && to) {
         ball.visible = true
         ball.position.set(
-          (from.x + (to.x - from.x) * u) * width,
-          (1 - from.feet) * height + from.h * (0.746 + 0.241 * sin(PI * u)),
+          (from.x + (to.x - from.x) * u) * W,
+          (1 - from.feet) * H + from.h * (0.746 + 0.241 * sin(PI * u)),
           1300,
         )
         ball.scale.setScalar(0.051 * from.h)
       }
+    }
+    if (big) {
+      const lit = marks.filter((_, i) => players.includes(ids[i]))
+      const middle = lit.reduce((sum, m) => sum + m.x, 0) / max(1, lit.length)
+      layer.style.setProperty('--x', middle * 100 + '%')
+      layer.style.setProperty('--on', String(power))
     }
     renderer.render(scene, camera)
   }
@@ -384,6 +474,7 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
     draw,
     fit,
     dispose() {
+      leave()
       reset()
       dispose()
     },

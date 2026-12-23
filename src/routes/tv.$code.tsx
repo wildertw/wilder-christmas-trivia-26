@@ -258,6 +258,7 @@ function Lobby({ state, url }: { state: GameState; url: string }) {
               className="tv-parade"
               size="company"
               rotate
+              spotlight="always"
               story="dance"
               who="Trey"
               greeting={state.players.map((p) => p.profile ?? '').join('|')}

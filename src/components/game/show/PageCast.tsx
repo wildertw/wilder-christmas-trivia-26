@@ -9,6 +9,7 @@ import {
   companyScenes,
   playlist,
   scenesFor,
+  takesOver,
   type Responses,
   type Scene,
   type Story,
@@ -27,12 +28,20 @@ type Props = {
   rotate?: boolean
   /** Keep performing this one scene, with a pause in between. */
   loop?: boolean
+  /**
+   * Play special scenes at the size of the screen: `always` (the TV), `idle` (unless someone is
+   * using the page) or `tap` (only when a character is tapped).
+   */
+  spotlight?: 'always' | 'idle' | 'tap'
   label?: string
   responses?: Responses
   greeting?: string
 }
 const art = (id: Name) => '/show/' + id + '-full.webp'
-type Commands = { start: (who: Name, story: Story) => void; pause: (paused: boolean) => void }
+type Commands = {
+  start: (who: Name, story: Story, tapped?: boolean) => void
+  pause: (paused: boolean) => void
+}
 export function PageCast({
   who = 'Trey',
   story = 'welcome',
@@ -40,6 +49,7 @@ export function PageCast({
   className = '',
   rotate = false,
   loop = false,
+  spotlight,
   label,
   greeting,
   responses,
@@ -83,11 +93,22 @@ export function PageCast({
     let engine: ReturnType<typeof import('./choreography').pageStage> | undefined
     let shot: Shot | undefined
     const deal = playlist(() => (company ? companyScenes() : scenesFor(who, cast)))
-    const run = (name: Name, act: Story, scores?: Responses) => {
+    // Someone typing, tapping or scrolling needs to see the page: hold the big scenes back.
+    let usedAt = performance.now()
+    const inUse = () =>
+      performance.now() - usedAt < 6000 ||
+      !!document.activeElement?.matches('input, select, textarea, [contenteditable]')
+    const run = (name: Name, act: Story, scores?: Responses, tapped = false) => {
       if (!live || !engine || motion.matches) return
-      shot = { story: act, who: name, start: clock, responses: scores, returns: rotate }
+      const big =
+        !scores &&
+        !!spotlight &&
+        takesOver(act) &&
+        (tapped || spotlight === 'always' || (spotlight === 'idle' && !inUse()))
+      shot = { story: act, who: name, start: clock, responses: scores, returns: rotate, big }
       el.dataset.act = act
       el.dataset.lead = name
+      el.dataset.big = String(big)
       idleAt = clock + duration(act) + (rotate ? 2 + Math.random() * 3 : 8 + Math.random() * 8)
       paint()
     }
@@ -143,6 +164,20 @@ export function PageCast({
       if (!shot && clock >= idleAt) next()
       paint()
     }
+    // Put a big scene away at once: its star must never be left frozen over the page.
+    const cut = () => {
+      if (!shot?.big) return
+      shot = undefined
+      el.dataset.act = 'idle'
+      engine?.draw(clock, shot)
+    }
+    // Any tap, key or scroll sends the star back to the row.
+    const used = () => {
+      usedAt = performance.now()
+      if (!shot?.big) return
+      const exit = duration(shot.story) - 0.61
+      if (clock - shot.start < exit) shot.start = clock - exit
+    }
     const fit = () => {
       if (!live || !engine) return
       engine.fit()
@@ -177,6 +212,7 @@ export function PageCast({
         if (!live || motion.matches) return
         engine = pageStage(canvas, cast, images)
         engine.fit()
+        usedAt = performance.now()
         if (pending.current) {
           run(pending.current, 'welcome')
           pending.current = null
@@ -195,14 +231,15 @@ export function PageCast({
       else void mount()
     }
     controls.current = {
-      start(name, act) {
+      start(name, act, tapped) {
         last = 0
         hold = false
         setPaused(false)
-        run(name, act)
+        run(name, act, undefined, tapped)
       },
       pause(p) {
         hold = p
+        if (p) cut()
         resume()
       },
     }
@@ -212,11 +249,13 @@ export function PageCast({
       if (visible) {
         void mount()
         resume()
-      }
+      } else cut()
     })
     observer.observe(el)
     resize.observe(el)
     document.addEventListener('visibilitychange', resume)
+    const uses = ['pointerdown', 'keydown', 'wheel'] as const
+    if (spotlight) uses.forEach((e) => window.addEventListener(e, used, { passive: true }))
     motion.addEventListener('change', motionChange)
     canvas.addEventListener('webglcontextlost', showPoster)
     return () => {
@@ -226,11 +265,12 @@ export function PageCast({
       observer.disconnect()
       resize.disconnect()
       document.removeEventListener('visibilitychange', resume)
+      uses.forEach((e) => window.removeEventListener(e, used))
       motion.removeEventListener('change', motionChange)
       canvas.removeEventListener('webglcontextlost', showPoster)
       showPoster()
     }
-  }, [key, who, story, rotate, loop, company, responseKey])
+  }, [key, who, story, rotate, loop, spotlight, company, responseKey])
   useEffect(() => {
     if (greeting && previous.current !== undefined) {
       const newcomer = stageOrder.find(
@@ -251,7 +291,7 @@ export function PageCast({
       company || rotate ? scenesFor(id, ids, !responses) : [{ who: id, story }],
     ))
     const scene = next()
-    controls.current?.start(company ? roster(scene.story, id)[0] : id, scene.story)
+    controls.current?.start(company ? roster(scene.story, id)[0] : id, scene.story, true)
   }
   return (
     <div
@@ -310,7 +350,14 @@ export function FamilyHeader() {
       <h1>
         <Marquee />
       </h1>
-      <PageCast size="company" rotate story="straighten" who="Harriett" className="home-cast" />
+      <PageCast
+        size="company"
+        rotate
+        spotlight="idle"
+        story="straighten"
+        who="Harriett"
+        className="home-cast"
+      />
       <div className="bulbs" aria-hidden />
     </div>
   )
@@ -324,6 +371,7 @@ export function WelcomeCast({ profile }: { profile?: Name | null }) {
         key={who}
         story="welcome"
         rotate
+        spotlight="idle"
         className="welcome-cast"
         label={profile ? 'Welcome, ' + who : 'Welcome from AutumnDog'}
       />
