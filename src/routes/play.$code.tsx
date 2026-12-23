@@ -1,7 +1,9 @@
+import { PageCast, WelcomeCast, Corner, LoadingCast } from '@/components/game/show/PageCast'
+import { resultMove, finishMove } from '@/components/game/show/program'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowLeft, Check, Lock, PartyPopper, Snowflake, UserPlus } from 'lucide-react'
+import { ArrowLeft, Check, Lock, PartyPopper, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -91,6 +93,7 @@ function PlayPage() {
     return (
       <Shell>
         <div className="card-panel p-6 text-center space-y-4">
+          <PageCast who="Ashley" story="peek" />
           <p className="text-xl font-display text-primary">Room {code} not found</p>
           <p className="text-muted-foreground">Check the code on the TV and try again.</p>
           <Button asChild>
@@ -104,14 +107,7 @@ function PlayPage() {
   if (!state) {
     return (
       <Shell>
-        <div
-          className="card-panel p-6 space-y-3 animate-pulse motion-reduce:animate-none"
-          aria-busy
-        >
-          <div className="h-6 w-2/3 rounded bg-black/25" />
-          <div className="h-12 rounded bg-black/25" />
-          <div className="h-12 rounded bg-black/25" />
-        </div>
+        <LoadingCast />
       </Shell>
     )
   }
@@ -278,6 +274,7 @@ function JoinForm({
         >
           <ArrowLeft className="size-4" aria-hidden /> Back to family portraits
         </button>
+        <PageCast who="AutumnDog" story="gift" size="pair" />
         <h1 className="font-display text-2xl text-primary">Join as a guest</h1>
         <p className="text-muted-foreground text-sm">
           No account needed. This phone remembers you, so you can rejoin if the screen locks.
@@ -315,11 +312,18 @@ function JoinForm({
 
   return (
     <div className="marquee p-4 sm:p-6 space-y-4">
-      <div>
-        <h1 className="font-display text-2xl text-primary">Who’s playing? · {code}</h1>
-        <p className="text-muted-foreground text-sm">
-          Tap your portrait, then confirm. This phone remembers you if the screen locks.
-        </p>
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-2xl text-primary">Who’s playing? · {code}</h1>
+          <p className="text-muted-foreground text-sm">
+            Tap your portrait, then confirm. This phone remembers you if the screen locks.
+          </p>
+        </div>
+        {picked && !pickedTaken ? (
+          <Corner who={picked} />
+        ) : (
+          <PageCast className="mini-cast" story="peek" who="Ashley" />
+        )}
       </div>
       <ul className="grid grid-cols-3 gap-2.5 sm:gap-3" aria-label="Family profiles">
         {PROFILES.map((p) => {
@@ -386,7 +390,7 @@ function JoinForm({
         {picked && !pickedTaken ? (
           <>
             <div className="flex items-center gap-3">
-              <Avatar profile={picked} name={picked} size="lg" />
+              <PageCast who={picked} key={picked} className="mini-cast" story="welcome" />
               <p className="flex-1">
                 Play as <strong className="font-display text-primary text-lg">{picked}</strong>?
               </p>
@@ -455,19 +459,7 @@ function PlayerGame({
     return (
       <div className="space-y-4 text-center">
         <div className="card-panel p-6">
-          {me.profile ? (
-            <Avatar
-              profile={me.profile}
-              name={me.name}
-              size="xl"
-              className="mx-auto size-28 ring-4 pop-in"
-            />
-          ) : (
-            <Snowflake
-              className="mx-auto size-10 text-primary animate-spin [animation-duration:6s] motion-reduce:animate-none"
-              aria-hidden
-            />
-          )}
+          <WelcomeCast profile={me.profile} />
           <p className="mt-3 font-display text-xl text-primary">You’re in, {me.name}!</p>
           <p className="text-muted-foreground">Watch the TV — the host will start soon.</p>
         </div>
@@ -477,11 +469,14 @@ function PlayerGame({
           </h2>
           {me.profile ? <ThemeGallery profile={me.profile} /> : <FamilyCast size="lg" />}
         </section>
-        <Leaderboard
-          players={state.players}
-          highlightId={me.id}
-          title={`Players (${state.players.length})`}
-        />
+        <div className="cast-scoreboard" data-wilder-zone="">
+          <Leaderboard
+            players={state.players}
+            highlightId={me.id}
+            title={`Players (${state.players.length})`}
+          />
+          <PageCast who="Ben" story="hang" />
+        </div>
       </div>
     )
   }
@@ -509,6 +504,11 @@ function PlayerGame({
             You finished <strong>#{mine?.place}</strong> with <strong>{me.score}</strong> points.
           </p>
         </div>
+        <PageCast
+          className="standings"
+          who={me.profile ?? 'AutumnDog'}
+          story={me.profile ? finishMove(state.players, me.id) : 'welcome'}
+        />
         <Leaderboard players={state.players} highlightId={me.id} title="Final standings" />
       </div>
     )
@@ -548,6 +548,12 @@ function PlayerGame({
       )}
       {round.phase === 'reveal' && show && (
         <div className="marquee p-6 text-center space-y-2" role="status">
+          <PageCast
+            className="result-star"
+            key={round.number}
+            who={me.profile ?? 'AutumnDog'}
+            story="waiting"
+          />
           <p className="font-display text-2xl text-primary">Eyes on the TV!</p>
           <p className="text-lg">{revealStepLabel(show.steps, show.index)}</p>
           <p className="text-sm text-muted-foreground">
@@ -817,6 +823,12 @@ function MyRoundResult({ state }: { state: GameState }) {
   const award = state.round?.reveal?.awards.find((a) => a.playerId === me.id)
   return (
     <div className="marquee p-4 text-center pop-in" role="status">
+      <PageCast
+        className="result-star"
+        key={state.round!.number}
+        who={me.profile ?? 'AutumnDog'}
+        story={resultMove(state.round!, me.profile)}
+      />
       <p className="font-display text-3xl text-primary">+{award?.points ?? 0}</p>
       <p className="text-sm">
         {award ? 'Nice work this round!' : 'No points this round — bluff harder!'}

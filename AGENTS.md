@@ -78,6 +78,14 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   page, guest lobby; everyone in a different set) and `ThemeGallery` (a player's lobby; one person in
   every set, labeled from `AVATAR_THEME_NAMES`).
   The host token is separate from any player seat.
+- **Family animations** (`src/components/game/show/`, art in `public/show/`): `PageCast` draws the family
+  with three.js, loaded on demand (`choreography.ts`), and shows still artwork for reduced motion, no WebGL
+  or while loading. They appear on every screen **except** the question ones: keep `bluff`, `review`, `read`,
+  `vote`, the TV's staged reveal and the question bank clear. `reactions.ts`/`program.ts` turn public results
+  into moves, and only once the reveal is done, so they can't spoil it. On the TV results board the cast only
+  uses the height the answers leave free (`.tv-results-cast`). The TV lobby's **Play intro** button plays
+  `intro.mp4` (`phone.mp4` in portrait). `FamilyShow.tsx`/`stage.ts` are the package's standalone preview stage;
+  no route mounts them.
 - Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
   falling back to any unused question. The last round (`totalRounds`) is double points.
 - **Question plan** (`rooms.question_plan`, type `QuestionPlan`): `random`, `selected` (ordered `queue`,

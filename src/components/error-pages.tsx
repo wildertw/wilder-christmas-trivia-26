@@ -1,3 +1,4 @@
+import { PageCast } from '@/components/game/show/PageCast'
 import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 
@@ -5,6 +6,7 @@ export function NotFoundPage() {
   return (
     <main className="grid min-h-svh place-items-center px-6 py-16">
       <div className="max-w-md space-y-6 text-center">
+        <PageCast story="peek" who="Ashley" />
         <p className="text-sm font-medium text-muted-foreground">404</p>
         <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>
         <p className="text-muted-foreground">
@@ -24,6 +26,7 @@ export function RouteErrorPage({ reset }: ErrorComponentProps) {
   return (
     <main className="grid min-h-svh place-items-center px-6 py-16">
       <div className="max-w-md space-y-6 text-center">
+        <PageCast who="Richard" story="glasses" />
         <h1 className="text-3xl font-semibold tracking-tight">This page couldn’t load</h1>
         <p role="alert" className="text-muted-foreground">
           Please try again, or return to the home page.
