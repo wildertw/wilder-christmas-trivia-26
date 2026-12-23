@@ -33,16 +33,19 @@ export function makeStage(
   scene.add(ball)
   let w = 1,
     h = 1
-  function resize(width: number, height: number, dpr: number) {
+  // `above` and `below` add room around the stage without moving anything: the origin stays on the
+  // stage floor, so a character can grow past the layout box and still be drawn whole.
+  function resize(width: number, height: number, dpr: number, above = 0, below = 0) {
     w = Math.max(1, width)
     h = Math.max(1, height)
-    renderer.setPixelRatio(Math.min(dpr, 2, 2350 / w, 1700 / h))
-    renderer.setSize(w, h, false)
+    const full = h + above + below
+    renderer.setPixelRatio(Math.min(dpr, 2, 2350 / w, 1700 / full))
+    renderer.setSize(w, full, false)
     camera.position.set(0, 0, 5000)
     camera.left = 0
     camera.right = w
-    camera.top = h
-    camera.bottom = 0
+    camera.top = h + above
+    camera.bottom = -below
     camera.updateProjectionMatrix()
   }
   function dispose() {

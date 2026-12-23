@@ -9,6 +9,13 @@
   overflow: hidden;
   user-select: none;
 }
+/* Close-ups grow out of the top of the box (see HEADROOM). Only the sides are clipped. */
+@supports (overflow-x: clip) {
+  .cast-window {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+}
 .cast-window canvas,
 .cast-poster {
   position: absolute;
@@ -23,6 +30,17 @@
 }
 .cast-window[data-renderer='live'] canvas {
   visibility: visible;
+}
+/* Characters fade in and out at the ends of the row instead of being sliced by its edge. */
+.cast-window[data-size='company'] canvas {
+  --edge: clamp(8px, 1.6vw, 24px);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--edge),
+    #000 calc(100% - var(--edge)),
+    transparent
+  );
 }
 .cast-poster:not([hidden]) {
   display: flex;
@@ -222,7 +240,6 @@
   rotate: none;
 }
 .cast-scenery {
-  overflow: hidden;
   isolation: isolate;
   background:
     linear-gradient(transparent 57%, #12264122),
