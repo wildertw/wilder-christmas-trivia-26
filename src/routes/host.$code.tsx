@@ -1,3 +1,5 @@
+import { Corner, PageCast, LoadingCast } from '@/components/game/show/PageCast'
+import { ScoreCast, FinalCast } from '@/components/game/show/TvCast'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -88,7 +90,7 @@ function HostPage() {
     { hostToken: token },
   )
 
-  if (!ready) return null
+  if (!ready) return <LoadingCast caption="Opening the host console…" />
   if (!token || error?.status === 401) {
     return (
       <TokenGate
@@ -104,6 +106,7 @@ function HostPage() {
   if (error?.status === 404) {
     return (
       <main className="mx-auto max-w-reading p-6 text-center">
+        <PageCast story="peek" who="Ashley" />
         <p className="font-display text-2xl text-primary">Room {code} not found</p>
         <Button asChild className="mt-4">
           <Link to="/">Back to start</Link>
@@ -113,10 +116,8 @@ function HostPage() {
   }
   if (!state) {
     return (
-      <main className="mx-auto max-w-content p-6 grid gap-4 md:grid-cols-3" aria-busy>
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="card-panel h-48 animate-pulse motion-reduce:animate-none" />
-        ))}
+      <main className="p-6">
+        <LoadingCast caption="Opening the host console…" />
       </main>
     )
   }
@@ -206,7 +207,7 @@ function TokenGate({
         }}
       >
         <h1 className="font-display text-2xl text-primary flex items-center gap-2">
-          <KeyRound aria-hidden /> Host key needed for {code}
+          <Corner who="Richard" /> Host key needed for {code}
         </h1>
         <p className="text-muted-foreground text-sm">
           {invalid
@@ -349,6 +350,7 @@ function GameTab({
 
         {room.status === 'finished' && (
           <div className="marquee p-6 space-y-4 text-center">
+            <FinalCast players={state.players} />
             <p className="font-display text-3xl text-primary">Game over!</p>
             <p className="text-muted-foreground">The TV is showing the champion and podium.</p>
             <Button
@@ -543,7 +545,12 @@ function GameTab({
                 . Full results in {Math.ceil(show.totalLeftMs / 1000)}s.
               </p>
             )}
-            {round.phase === 'reveal' && <RevealBoard round={round} />}
+            {round.phase === 'reveal' && (
+              <>
+                <RevealBoard round={round} />
+                {(!show || show.done) && <ScoreCast key={round.number} round={round} />}
+              </>
+            )}
 
             <div className="text-right">
               <Button variant="ghost" size="sm" onClick={() => setConfirmEnd(true)}>
@@ -613,6 +620,14 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
   return (
     <div className="marquee p-6 space-y-5">
       <div>
+        <PageCast
+          size="company"
+          className="host-cast"
+          story="snooze"
+          who="Richard"
+          rotate
+          greeting={state.players.map((p) => p.profile ?? '').join('|')}
+        />
         <h2 className="font-display text-2xl text-primary">Waiting in the green room</h2>
         <p className="text-muted-foreground">
           {state.players.length} player{state.players.length === 1 ? '' : 's'} joined. Put the TV
@@ -939,6 +954,7 @@ function RoomTab({ code, token }: { code: string; token: string | null }) {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="card-panel p-5 flex flex-col items-center gap-3 text-center">
+        <PageCast size="pair" who="Jamie" story="snow" />
         <h2 className="font-display text-primary text-xl">Players join here</h2>
         <QrCode value={url} size={220} label={`QR code to join room ${code}`} />
         <p className="font-display text-4xl tracking-[0.2em] text-primary">{code}</p>

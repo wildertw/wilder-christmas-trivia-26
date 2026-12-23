@@ -21,6 +21,9 @@ all the bluffs.
    styles, in step on every screen. Each phone
    remembers its player, so a locked screen or a reload reconnects them. On a new phone the host can
    make a **rejoin link** from the Players list.
+   While everyone waits, the animated family performs on every screen: tap a character for a gag, use the
+   corner button to pause them, or press **Play intro** on the TV for the opening. They step aside while a
+   question is in play and come back to react to the results.
 4. The host starts the show. Each round goes **answer → host review → read answers → vote → reveal**.
    - **Answer** and **vote** are timed.
    - In **host review** the host approves answers that mean the same as the real one.
