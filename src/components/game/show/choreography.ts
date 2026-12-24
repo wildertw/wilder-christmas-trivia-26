@@ -1,6 +1,7 @@
 import { hold, reachArm } from './arms'
 import { makeStage } from './camera'
 import { names, type Name } from './faces'
+import { cheer, CHEER, finaleSpots } from './finale'
 import { pose, smooth, envelope, type Move } from './moves'
 import {
   closeUp,
@@ -21,6 +22,8 @@ export type Shot = {
   responses?: Responses
   /** After packing up, come back (the show goes on) instead of leaving for good. */
   returns?: boolean
+  /** The champion screen: it has its own places and never ends (see finale.ts). */
+  finale?: boolean
   /** Play it at (nearly) the size of the screen instead of inside the cast's strip. */
   big?: boolean
 }
@@ -82,7 +85,9 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
   function draw(clock: number, shot: Shot | undefined) {
     const { story, who, start } = shot ?? { story: 'wave' as const, who: ids[0], start: clock }
     const t = clock - start,
-      sec = duration(Object.values(shot?.responses ?? {}).includes('pack') ? 'pack' : story),
+      sec = shot?.finale
+        ? Infinity
+        : duration(Object.values(shot?.responses ?? {}).includes('pack') ? 'pack' : story),
       inScene = !!shot && t >= 0 && t < sec
     const big = inScene && !!shot.big
     if (big) enter()
@@ -128,6 +133,17 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
     glass.style.opacity = sleep.style.opacity = string.style.opacity = '0'
     ball.visible = false
     const main = story
+    const homeX = (i: number) => (narrow ? ((i % 5) + 0.5) / 5 : side + ((1 - 2 * side) * i) / 9)
+    const spots =
+      shot?.finale && inScene
+        ? finaleSpots(
+            ids.map((_, i) => homeX(i)),
+            ids.map((id) => shot.responses?.[id]),
+            t,
+            side,
+            narrow,
+          )
+        : undefined
     const marks = cast.map((m, i) => {
       const id = m.name,
         order = names.indexOf(id)
@@ -146,7 +162,8 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       const focus = on ? power : 0
       const size = m.baby ? 0.69 : m.dog ? 1.06 : 1
       const yFloor = narrow && i < 5 ? 0.493 : 0.964
-      let x = group ? (narrow ? ((i % 5) + 0.5) / 5 : side + ((1 - 2 * side) * i) / 9) : 0.5
+      const spot = spots?.[i]
+      let x = group ? homeX(i) : 0.5
       let feet = group ? yFloor : 0.938
       let h = group ? base * size : min(height * 0.85, width * 1.55) * (m.dog ? 1.38 : 1)
       const home = { x, feet, h }
@@ -182,7 +199,21 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
           until = 2.52
         }
       }
-      if (on) {
+      if (spot) {
+        x = spot.x
+        h *= spot.scale
+        walk = spot.walk
+        const cheering = custom === 'victory' ? cheer(t) : null
+        if (cheering !== null) {
+          move = 'victory'
+          delay = t - cheering
+          until = delay + CHEER
+        } else if (custom === 'wave') {
+          move = 'wave'
+          delay = 0.4 + 0.09 * i
+          until = delay + 2.8
+        }
+      } else if (on) {
         if (duo) {
           const tall = min(H * 0.864, span * 0.88) * size
           // Room to throw a snowball without an arm leaving the screen.
@@ -414,7 +445,7 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
             move = story
         }
       }
-      if (story === 'pack' && t >= sec) m.base.visible = false
+      if (spot ? spot.gone : story === 'pack' && t >= sec) m.base.visible = false
       if (!m.base.visible) return { x, feet, h }
       const event =
         move && t >= delay && t <= until
@@ -426,23 +457,25 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
         m.body.rotation.y = 0
         m.face.blink.value = 0
       }
-      if (on) special(m, story, t, focus, fall, shot?.returns)
+      if (spot?.packing !== undefined)
+        special(m, 'pack', spot.packing, smooth(spot.packing / 0.61), spot.exit)
+      else if (on && !spot) special(m, story, t, focus, fall, shot?.returns)
       m.base.scale.set((mirror * h) / 307, h / 307, h / 307)
       m.base.rotation.z = roll
       m.base.position.set(
         x * W,
         (1 - feet) * H - offset,
-        (feet - 0.5) * 400 + focus * 500 + (m.baby || m.dog ? 60 : 0),
+        (feet - 0.5) * 400 + (spot ? spot.front : focus) * 500 + (m.baby || m.dog ? 60 : 0),
       )
       const b = buttons[i]
       if (b) {
         // In a big scene the buttons stay with the row, clear of the page's own controls.
-        const spot = big ? home : { x, feet, h }
-        b.style.left = spot.x * 100 + '%'
-        b.style.top = spot.feet * 100 + '%'
-        b.style.width = min(group ? width / (narrow ? 5 : 10) : width, max(40, spot.h * 0.5)) + 'px'
+        const at = big ? home : { x, feet, h }
+        b.style.left = at.x * 100 + '%'
+        b.style.top = at.feet * 100 + '%'
+        b.style.width = min(group ? width / (narrow ? 5 : 10) : width, max(40, at.h * 0.5)) + 'px'
         // Never taller than the box: a close-up must not block the page's own buttons above it.
-        b.style.height = min((m.dog ? 0.57 : 0.99) * spot.h, spot.feet * height) + 'px'
+        b.style.height = min((m.dog ? 0.57 : 0.99) * at.h, at.feet * height) + 'px'
         b.style.zIndex = String(3 + Math.round(focus * 5))
       }
       return { x, feet, h }
@@ -536,6 +569,6 @@ function special(
     head.rotation.z -= 0.12 * p
     reachArm(arms[1], 26, -50, 11, p)
     hold(arms[1], m.suitcase, 5, -57 + 20 * smooth((t - 1.25) / 0.5), 5, 0.07 * sin(10 * t))
-    body.rotation.y = 0.22 * p
+    body.rotation.y = 0.22 * p * fall
   }
 }

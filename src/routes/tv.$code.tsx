@@ -1,5 +1,6 @@
 import { PageCast, LoadingCast } from '@/components/game/show/PageCast'
 import { FinalCast } from '@/components/game/show/TvCast'
+import { championNamedAt, finaleBeats, podiumOrder } from '@/components/game/show/finale'
 import { createFileRoute } from '@tanstack/react-router'
 import { Check, Maximize, Trophy } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
@@ -7,6 +8,7 @@ import '@/components/game/show/lobby.css'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
+import { Confetti } from '@/components/game/Confetti'
 import { Countdown } from '@/components/game/Countdown'
 import { Leaderboard } from '@/components/game/Leaderboard'
 import { QrCode } from '@/components/game/QrCode'
@@ -18,7 +20,7 @@ import { useJoinUrl, useRoomPoll } from '@/lib/api'
 import { podium, rankPlayers } from '@/lib/game-logic'
 import { scoresBeforeRound, useRevealShow } from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { beatAt, cn } from '@/lib/utils'
 
 const CharacterIntro = lazy(() => import('@/components/game/show/CharacterIntro'))
 const ScoreCast = lazy(() =>
@@ -184,7 +186,17 @@ function TvPage() {
                 <p className="font-display text-4xl text-primary tracking-widest">{room.code}</p>
               </div>
             </div>
-            <Leaderboard players={boardPlayers} large />
+            {/* The final standings wait until the podium has named the champion. */}
+            <div
+              className={room.status === 'finished' ? 'fade-beat' : undefined}
+              style={
+                room.status === 'finished'
+                  ? beatAt(championNamedAt(state.players) + 350)
+                  : undefined
+              }
+            >
+              <Leaderboard players={boardPlayers} large animate />
+            </div>
             <FullScreenButton className="w-full" />
           </aside>
         )}
@@ -323,53 +335,74 @@ function WhoIsDone({
 function Finale({ state }: { state: GameState }) {
   const ranked = rankPlayers(state.players)
   const winners = ranked.filter((p) => p.place === 1)
+  const steps = podium(ranked)
+  // Third place rises first; the name lands last, and the family and the confetti go off with it.
+  const places = steps.map((p) => p.place)
+  const { at, nameMs } = finaleBeats(places)
+  const order = podiumOrder(places)
   return (
-    <div className="tv-finale space-y-8 text-center">
-      <ShowTitle size="md" />
-      <div className="marquee p-10 pop-in">
-        <Trophy className="mx-auto size-20 text-primary" aria-hidden />
-        <p className="text-2xl mt-2 uppercase tracking-widest">
-          {winners.length > 1 ? 'Our 2026 co-champions' : 'Your 2026 champion'}
-        </p>
-        {winners.some((w) => w.profile) && (
-          <div className="mt-4 flex justify-center gap-4">
-            {winners.map((w) => (
-              <Avatar
-                key={w.id}
-                profile={w.profile}
-                name={w.name}
-                size="xl"
-                className="size-32 ring-4"
-              />
-            ))}
-          </div>
-        )}
-        <p className="font-display gold-text text-6xl md:text-8xl mt-2">
-          {winners.map((w) => w.name).join(' & ') || '—'}
-        </p>
-        <p className="font-display text-3xl mt-3">{winners[0]?.score ?? 0} points</p>
-        <FinalCast players={state.players} />
-      </div>
-      <div className="flex justify-center gap-2 items-end sm:gap-4" aria-label="Podium">
-        {podium(ranked).map((p) => (
-          <div key={p.id} className="min-w-0 text-center flex flex-col items-center">
-            <Avatar profile={p.profile} name={p.name} size="lg" />
-            <p className="max-w-full truncate text-xl font-semibold mt-1">{p.name}</p>
-            <div
-              className={cn(
-                'mt-2 w-28 rounded-t-lg bg-secondary font-display text-4xl grid place-items-center',
-                p.place === 1
-                  ? 'h-36 bg-primary text-primary-foreground'
-                  : p.place === 2
-                    ? 'h-28'
-                    : 'h-20',
-              )}
-            >
-              {p.place}
+    <>
+      <Confetti at={nameMs + 150} />
+      <div className="tv-finale space-y-8 text-center">
+        <ShowTitle size="md" />
+        <div className="marquee p-10 pop-in">
+          <Trophy className="mx-auto size-20 text-primary" aria-hidden />
+          <p className="text-2xl mt-2 uppercase tracking-widest">
+            {winners.length > 1 ? 'Our 2026 co-champions' : 'Your 2026 champion'}
+          </p>
+          {winners.some((w) => w.profile) && (
+            <div className="slam mt-4 flex justify-center gap-4" style={beatAt(nameMs)}>
+              {winners.map((w) => (
+                <Avatar
+                  key={w.id}
+                  profile={w.profile}
+                  name={w.name}
+                  size="xl"
+                  className="size-32 ring-4"
+                />
+              ))}
             </div>
-          </div>
-        ))}
+          )}
+          <p
+            className="slam font-display gold-text text-6xl md:text-8xl mt-2"
+            style={beatAt(nameMs)}
+          >
+            {winners.map((w) => w.name).join(' & ') || '—'}
+          </p>
+          <p className="beat font-display text-3xl mt-3" style={beatAt(nameMs + 350)}>
+            {winners[0]?.score ?? 0} points
+          </p>
+          <FinalCast players={state.players} />
+        </div>
+        {/* Clipped, so each column rises out of the floor. */}
+        <div
+          className="flex justify-center gap-2 items-end overflow-hidden pt-1 sm:gap-4"
+          aria-label="Podium"
+        >
+          {steps.map((p, i) => (
+            <div
+              key={p.id}
+              className="rise min-w-0 text-center flex flex-col items-center"
+              style={{ ...beatAt(at(p.place)), order: order[i] }}
+            >
+              <Avatar profile={p.profile} name={p.name} size="lg" />
+              <p className="max-w-full truncate text-xl font-semibold mt-1">{p.name}</p>
+              <div
+                className={cn(
+                  'mt-2 w-28 rounded-t-lg bg-secondary font-display text-4xl grid place-items-center',
+                  p.place === 1
+                    ? 'h-36 bg-primary text-primary-foreground'
+                    : p.place === 2
+                      ? 'h-28'
+                      : 'h-20',
+                )}
+              >
+                {p.place}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   )
 }

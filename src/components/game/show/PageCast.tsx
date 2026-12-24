@@ -15,6 +15,7 @@ import {
   type Story,
 } from './program'
 import type { Shot } from './choreography'
+import { finaleBusy } from './finale'
 import { createPacer } from './pacing'
 import { Marquee } from './Marquee'
 import './pages.css'
@@ -36,6 +37,8 @@ type Props = {
   spotlight?: 'always' | 'idle' | 'tap'
   label?: string
   responses?: Responses
+  /** The champion screen: idle for this many ms, then celebrate (see finale.ts) for good. */
+  celebrateAfter?: number
   greeting?: string
 }
 const art = (id: Name) => '/show/' + id + '-full.webp'
@@ -54,7 +57,9 @@ export function PageCast({
   label,
   greeting,
   responses,
+  celebrateAfter,
 }: Props) {
+  const finale = celebrateAfter !== undefined
   const ref = useRef<HTMLDivElement>(null),
     controls = useRef<Commands | null>(null)
   const [paused, setPaused] = useState(false)
@@ -93,6 +98,7 @@ export function PageCast({
       idleAt = 0
     let engine: ReturnType<typeof import('./choreography').pageStage> | undefined
     let shot: Shot | undefined
+    const born = performance.now()
     const due = createPacer()
     const lengthOf = (s: Shot) =>
       duration(Object.values(s.responses ?? {}).includes('pack') ? 'pack' : s.story)
@@ -109,7 +115,16 @@ export function PageCast({
         !!spotlight &&
         takesOver(act) &&
         (tapped || spotlight === 'always' || (spotlight === 'idle' && !inUse()))
-      shot = { story: act, who: name, start: clock, responses: scores, returns: rotate, big }
+      const wait = celebrateAfter && (celebrateAfter - (performance.now() - born)) / 1000
+      shot = {
+        story: act,
+        who: name,
+        start: clock + Math.max(0, wait ?? 0),
+        responses: scores,
+        returns: rotate,
+        big,
+        finale: celebrateAfter !== undefined,
+      }
       el.dataset.act = act
       el.dataset.lead = name
       el.dataset.big = String(big)
@@ -134,14 +149,16 @@ export function PageCast({
     function tick(now: number) {
       raf = 0
       if (!visible || document.hidden || !live || hold || motion.matches) return
-      const acting = !!shot && clock - shot.start < lengthOf(shot)
+      const acting =
+        !!shot &&
+        (shot.finale ? finaleBusy(clock - shot.start) : clock - shot.start < lengthOf(shot))
       if (!due(now, last, acting)) {
         schedule()
         return
       }
       clock += last ? Math.min(0.15, (now - last) / 1000) : 0
       last = now
-      if (shot && clock - shot.start >= lengthOf(shot)) {
+      if (shot && !shot.finale && clock - shot.start >= lengthOf(shot)) {
         const someLeft = Object.values(shot.responses ?? {}).includes('pack')
         if (someLeft || (shot.story === 'pack' && !shot.returns)) {
           // Keep the shot: it remembers who has gone. Anyone still here carries on idling.
@@ -264,7 +281,7 @@ export function PageCast({
       canvas.removeEventListener('webglcontextlost', showPoster)
       showPoster()
     }
-  }, [key, who, story, rotate, loop, spotlight, company, responseKey])
+  }, [key, who, story, rotate, loop, spotlight, company, responseKey, celebrateAfter])
   useEffect(() => {
     if (greeting && previous.current !== undefined) {
       const newcomer = stageOrder.find(
@@ -311,7 +328,8 @@ export function PageCast({
           <i key={i} />
         ))}
       </div>
-      {primary.map((name) => (
+      {/* On the champion screen a tap would call people back who have already left. */}
+      {(finale ? [] : primary).map((name) => (
         <button
           key={name}
           data-player={name}

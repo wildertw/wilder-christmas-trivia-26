@@ -326,7 +326,60 @@ code {
   }
 }
 
+/* The champion screen: podium columns rise, then the name lands. */
+.rise {
+  animation: rise 520ms cubic-bezier(0.2, 0.9, 0.3, 1) var(--at, 0ms) both;
+}
+@keyframes rise {
+  from {
+    transform: translateY(102%);
+  }
+}
+.slam {
+  animation: slam 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--at, 0ms) both;
+}
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  top: -3vh;
+  width: 12px;
+  height: 20px;
+  border-radius: 2px;
+  animation: confetti var(--fall) cubic-bezier(0.25, 0.4, 0.6, 1) var(--at, 0ms) both;
+}
+.confetti i:nth-child(3n) {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+@keyframes confetti {
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), 106vh) rotate3d(1, 0.6, 0.3, var(--spin));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+  .rise,
+  .slam,
   .bulbs,
   .pop-in,
   .beat,

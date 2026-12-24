@@ -225,6 +225,8 @@
   }
   .tv-finale .cast-window.standings {
     height: 15.2svh;
+    /* Headroom: the champion stands taller than the rest, and jumps. */
+    margin-top: 4.2svh;
   }
   .tv-finale [aria-label='Podium'] > div > span {
     width: 5.5svh;

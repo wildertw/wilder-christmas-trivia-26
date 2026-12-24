@@ -101,6 +101,10 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   motion shows the finished card. A picked bluff and the truth must look identical until that moment, and
   `revealStepLabel` must not say which is which. Phones show the player's own result (`verdictFor`) once
   `truthIsOut`, about a second after the TV's card turns over, and the full board when the TV's board is up.
+- **Champion screen**: `show/finale.ts` times it. The podium rises last place first, then the name, the cast,
+  the confetti and the final leaderboard all wait for `championNamedAt`. It also places the cast; last place leaves.
+- **TV leaderboard** (`animate`): old scores hold, points count up, then rows slide. It must ignore polls that
+  change no scores, and just update when someone joins, leaves or a new game resets the scores.
 - Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
   falling back to any unused question. The last round (`totalRounds`) is double points.
 - **Question plan** (`rooms.question_plan`, type `QuestionPlan`): `random`, `selected` (ordered `queue`,
