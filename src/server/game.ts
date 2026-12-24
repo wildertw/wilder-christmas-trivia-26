@@ -82,7 +82,12 @@ export const joinSchema = z.union([
   z.object({ profile: z.enum(PROFILES) }),
   z.object({ name: cleanText(24) }),
 ])
-export const submitSchema = z.object({ text: cleanText(140), title: cleanText(60).optional() })
+export const submitSchema = z.object({
+  text: cleanText(140),
+  title: cleanText(60).optional(),
+  /** Sent by the phone itself when answers closed on something typed but not submitted. */
+  late: z.boolean().optional(),
+})
 export const voteSchema = z.object({ optionId: z.string().min(4).max(40) })
 
 export const bankItemSchema = z
@@ -644,12 +649,24 @@ export async function submitAnswer(code: string, token: string | null, body: unk
     const room = await findRoom(q, code, true)
     const player = await requirePlayer(q, room, token)
     const round = await currentRound(q, room)
-    if (!round || round.phase !== 'bluff') throw new HttpError(409, 'Answers are closed.')
-    if (
-      round.pausedRemainingMs == null &&
-      round.phaseEndsAt &&
-      round.phaseEndsAt.getTime() < Date.now()
-    ) {
+    // Until the ballot is locked, a phone may still hand in what its player had typed in time.
+    if (!round || (round.phase !== 'bluff' && !(input.late && round.phase === 'review'))) {
+      throw new HttpError(409, 'Answers are closed.')
+    }
+    const open =
+      round.phase === 'bluff' &&
+      (round.pausedRemainingMs != null ||
+        !round.phaseEndsAt ||
+        round.phaseEndsAt.getTime() >= Date.now())
+    if (input.late) {
+      // Still open after all (the host added time): the player is still writing.
+      if (open) return { ok: true, late: 'early' as const }
+      const [sent] = await q
+        .select({ id: submissions.id })
+        .from(submissions)
+        .where(and(eq(submissions.roundId, round.id), eq(submissions.playerId, player.id)))
+      if (sent) return { ok: true, late: 'kept' as const }
+    } else if (!open) {
       throw new HttpError(409, 'Time’s up — answers are closed.')
     }
     const movie = round.category === 'Mystery Movie Posters'
@@ -698,7 +715,7 @@ export async function submitAnswer(code: string, token: string | null, body: unk
     }
     await maybeFinishBluffing(q, room, round)
     await touchRoom(q, room)
-    return { ok: true }
+    return input.late ? { ok: true, late: 'saved' as const } : { ok: true }
   })
 }
 

@@ -105,6 +105,12 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   the confetti and the final leaderboard all wait for `championNamedAt`. It also places the cast; last place leaves.
 - **TV leaderboard** (`animate`): old scores hold, points count up, then rows slide. It must ignore polls that
   change no scores, and just update when someone joins, leaves or a new game resets the scores.
+- **Gags** whose joke is in the timing (snowballs, glass wall, freeze) keep it in `show/gags.ts`; `choreography.ts`
+  only draws it. The intro video stops on its camera flash (`PHOTO_AT` in `CharacterIntro.tsx`, same moment in both
+  videos) and becomes a snapshot that lands on the lobby. Re-rendered videos need that time checked.
+- **Typed but not sent** (`lib/late-answer.ts`): when answers close, the phone sends the draft with `late: true`. The
+  server takes it until the ballot is locked, and never over an answer the player sent. `useRoomPoll` drops replies
+  that arrive out of order; after sending something, `await refresh()` before clearing the busy state.
 - Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
   falling back to any unused question. The last round (`totalRounds`) is double points.
 - **Question plan** (`rooms.question_plan`, type `QuestionPlan`): `random`, `selected` (ordered `queue`,

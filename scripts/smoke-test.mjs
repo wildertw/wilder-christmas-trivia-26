@@ -494,6 +494,15 @@ async function main() {
       .status === 409,
     'late answer rejected',
   )
+  ok(
+    (
+      await call('POST', `${R2}/submit`, {
+        player: a.playerToken,
+        body: { text: 'Something newer', late: true },
+      })
+    ).data.late === 'kept',
+    'typed draft never replaces an answer the player sent',
+  )
   await hostDo(R2, c2.hostToken, { action: 'lockBallot' })
   s2 = (await call('GET', `${R2}/state`, { player: b.playerToken })).data
   const r2Order = order(s2.round.ballot)
@@ -581,6 +590,7 @@ async function main() {
 
   await removedAuthor()
   await resubmitKeepsApproval()
+  await typedDrafts()
   await fairness(false)
   await fairness(true)
 
@@ -592,6 +602,29 @@ async function main() {
  * The host approves an answer while answers are still open. Sending the same answer again (a retry
  * or a re-confirm) must keep the approval; changing the answer must clear it.
  */
+async function typedDrafts() {
+  console.log('\nTyped but not sent when answers close')
+  const c = (await call('POST', '/api/rooms', { body: { bluffSeconds: 60 } })).data
+  const R = `/api/room/${c.code}`
+  const cy = (await call('POST', `${R}/join`, { body: { name: 'Cy' } })).data
+  await call('POST', `${R}/join`, { body: { name: 'Di' } })
+  await hostDo(R, c.hostToken, { action: 'start' })
+  const draft = (text) =>
+    call('POST', `${R}/submit`, { player: cy.playerToken, body: { text, late: true } })
+  const mine = async () =>
+    (await call('GET', `${R}/state`, { player: cy.playerToken })).data.me.submission
+  const early = await draft('Still writ')
+  ok(early.data.late === 'early' && (await mine()) === null, 'draft waits while answers are open')
+  await hostDo(R, c.hostToken, { action: 'advance', from: 'bluff' })
+  const saved = await draft('A typed bluff')
+  ok(
+    saved.data.late === 'saved' && (await mine()) === 'A typed bluff',
+    'draft is saved when the host closes answers',
+  )
+  await hostDo(R, c.hostToken, { action: 'lockBallot' })
+  ok((await draft('Too late now')).status === 409, 'draft rejected once the ballot is locked')
+}
+
 async function resubmitKeepsApproval() {
   console.log('\nResubmitting after a host approval')
   const c = (await call('POST', '/api/rooms', { body: {} })).data

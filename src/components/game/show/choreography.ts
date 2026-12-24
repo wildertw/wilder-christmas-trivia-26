@@ -1,8 +1,10 @@
+import { Group } from 'three'
 import { hold, reachArm } from './arms'
 import { makeStage } from './camera'
 import { names, type Name } from './faces'
 import { cheer, CHEER, finaleSpots } from './finale'
-import { pose, smooth, envelope, type Move } from './moves'
+import { caught, SNOW, WALL } from './gags'
+import { pose, smooth, envelope, type Cue, type Move } from './moves'
 import {
   closeUp,
   crowd,
@@ -31,6 +33,19 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
   const { cast, renderer, scene, camera, resize, dispose, ball } = makeStage(canvas, ids, images)
   const host = canvas.parentElement!
   const zone = host.closest<HTMLElement>('[data-wilder-zone]') ?? host
+  // What is left of a snowball: flying bits, and a face full of it.
+  const bits = Array.from({ length: 14 }, () => ball.clone())
+  scene.add(...bits)
+  const target = cast.find((m) => m.name === 'Jamie')
+  const faceful = new Group()
+  for (const [x, y, r] of SNOW.splat) {
+    const blob = ball.clone()
+    blob.position.set(x, y, 0)
+    blob.scale.set(r, r * 0.92, 5)
+    blob.visible = true
+    faceful.add(blob)
+  }
+  target?.head.add(faceful)
   const group = host.dataset.size === 'company'
   const solo = host.dataset.size === 'solo'
   const buttons = Array.from(host.querySelectorAll<HTMLElement>('[data-player]'))
@@ -109,7 +124,13 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
     // Where the first and last in a single row stand: far enough in to raise their arms.
     const side = max(0.05, (0.36 * base) / width)
     const dim = story === 'lights' && inScene ? envelope(t, 2.17, 3.24, 0.23) : 0
-    const shaken = story === 'shake' && inScene ? envelope(t, 1.2, 3.43, 0.26) * sin(t * 27) : 0
+    const shaken = !inScene
+      ? 0
+      : story === 'shake'
+        ? envelope(t, 1.2, 3.43, 0.26) * sin(t * 27)
+        : story === 'wall'
+          ? 2 * envelope(t, WALL.hit, WALL.hit + 0.4, 0.05) * sin(t * 60)
+          : 0
     const tilt =
       story === 'straighten' && inScene
         ? envelope(t, 0, 2.45, 0.49) * (5 + 0.8 * sin(7 * t)) - envelope(t, 2.35, 3.28, 0.29) * 2
@@ -128,10 +149,9 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       String(1 - 0.79 * dim),
     ]
     for (let i = 0; i < variables.length; i++) zone.style.setProperty(variables[i], effects[i])
-    const frozen = inScene && story === 'freeze' && t > 0.6 && t < 2.68
-    const actionTime = frozen ? start + 0.6 : clock
     glass.style.opacity = sleep.style.opacity = string.style.opacity = '0'
-    ball.visible = false
+    ball.visible = faceful.visible = false
+    for (const bit of bits) bit.visible = false
     const main = story
     const homeX = (i: number) => (narrow ? ((i % 5) + 0.5) / 5 : side + ((1 - 2 * side) * i) / 9)
     const spots =
@@ -176,7 +196,10 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
         roll = 0,
         offset = 0,
         mirror = 1,
-        fall = 1
+        fall = 1,
+        squash = 1,
+        cue: Cue | undefined,
+        still = false
       if (!group && !solo && ids.length === 2) {
         x = i ? 0.704 : 0.296
         h = min(h, width * 0.81) * size
@@ -326,13 +349,27 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
           }
           case 'snow':
             if (!lead) {
-              move = t < 2.6 ? 'signature' : 'duck'
-              delay = t < 2.6 ? 0.21 : 3.98
-              until = t < 2.6 ? 2.56 : 5.3
+              // Throws, gloats, and gets it right in the face.
+              const hit = t >= SNOW.hit
+              move = t < 2.6 ? 'signature' : hit ? 'surprise' : 'bluff'
+              delay = t < 2.6 ? 0.21 : hit ? SNOW.hit : 2.65
+              until = t < 2.6 ? 2.56 : hit ? 6.1 : 9
+              const knocked = envelope(t, SNOW.hit, 6, 0.16)
+              roll = 0.27 * knocked
+              x -= ((0.04 * h) / W) * knocked
+              if (hit) {
+                // It slides off the face again.
+                const gone = smooth((t - 5.15) / 0.7)
+                faceful.visible = gone < 1
+                faceful.position.set(0, 28 - 34 * gone, 42)
+                faceful.scale.set(1 - 0.3 * gone, 1 - 0.7 * gone, 1)
+              }
             } else {
-              move = t < 2.6 ? 'duck' : 'signature'
-              delay = t < 2.6 ? 1.63 : 2.73
-              until = t < 2.6 ? 2.52 : 5.32
+              // Ducks under the first one, returns fire, and enjoys it.
+              const won = t >= SNOW.hit + 0.15
+              move = t < 2.6 ? 'duck' : won ? 'victory' : 'signature'
+              delay = t < 2.6 ? 1.5 : won ? SNOW.hit + 0.15 : 2.73
+              until = t < 2.6 ? 2.55 : won ? 7.4 : 5.32
               mirror = -1
             }
             break
@@ -376,15 +413,13 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
             break
           }
           case 'freeze':
-            if (t < 0.6) {
-              move = 'surprise'
-              until = 0.7
-            }
+            ;({ cue, still } = caught(id, t))
             if (big) {
               // Everyone, caught mid-party, filling the screen.
-              const spot = crowd(i, cast.length, W > H)
-              const tall = min((H * 0.9) / spot.rows, (W * 1.5) / spot.cols) * size
-              x += (spot.x - x) * focus
+              // Beside the QR code when there is one, so it can still be scanned.
+              const spot = crowd(i, cast.length, span > H)
+              const tall = min((H * 0.9) / spot.rows, (span * 1.5) / spot.cols) * size
+              x += (at(spot.x) - x) * focus
               feet += (0.5 + ((spot.row + 1) / spot.rows - 0.5) * 0.94 - feet) * focus
               h += (tall - h) * focus
             }
@@ -400,21 +435,22 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
             break
           }
           case 'wall': {
-            const arrive = smooth((t - 0.15) / 1.28)
+            // Flat out into a glass wall, stuck to it, then over backwards.
+            const { arrive, stuck, down, wobble } = WALL.at(t)
             // Big: nose to the glass at 76%, whatever the shape of the screen.
             const stop = big ? max(0.4, 0.76 - (0.2 * h) / span) : 0.68
-            x +=
-              (at(0.14 + (stop - 0.14) * arrive - 0.108 * envelope(t, 1.42, 2.48, 0.23)) - x) *
-              focus
-            walk = t < 1.4 ? 0.9 : 0
-            if (t >= 1.4) {
-              move = 'surprise'
-              delay = 1.4
-              until = 2.73
-              roll = 0.33 * envelope(t, 1.41, 2.48, 0.24)
-            }
-            glass.style.opacity = String(envelope(t, 1.36, 2.67, 0.12))
-            glass.style.left = at(0.76) * 100 + '%'
+            x += (at(0.14 + (stop - 0.14) * arrive) + ((0.07 * h) / W) * stuck - x) * focus
+            if (t < WALL.hit) cue = { move: 'sprint', t, duration: 9 }
+            squash = 1 - 0.34 * stuck
+            // Slides down the glass before letting go.
+            if (t >= WALL.hit) offset = -0.025 * h * smooth((WALL.lets - t) / 0.75)
+            // Lying down, his middle is at floor level: lift him by half his width.
+            roll = 1.42 * down
+            offset -= 0.17 * h * down
+            // His feet slide out from under him, far enough to keep his face on a narrow screen.
+            x += (max(x + (0.1 * h) / W, from0 + (0.97 * h) / W) - x) * down
+            glass.style.opacity = String(envelope(t, WALL.hit - 0.03, 3, 0.06))
+            glass.style.left = (at(0.76) + 0.006 * wobble) * 100 + '%'
             glass.style.top = glass.style.height = glass.style.width = ''
             glass.dataset.kind = 'wall'
             break
@@ -448,19 +484,20 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       if (spot ? spot.gone : story === 'pack' && t >= sec) m.base.visible = false
       if (!m.base.visible) return { x, feet, h }
       const event =
-        move && t >= delay && t <= until
+        cue ??
+        (move && t >= delay && t <= until
           ? { move, t: t - delay, duration: until - delay }
-          : undefined
-      pose(m, actionTime, order, event, walk)
-      if (frozen) {
-        m.head.rotation.set(0, 0, 0)
-        m.body.rotation.y = 0
-        m.face.blink.value = 0
+          : undefined)
+      pose(m, still ? start + 0.6 : clock, order, event, walk)
+      if (inScene && story === 'freeze') {
+        // Someone always blinks in the photo. Parker is the last to notice, and checks.
+        if (still) m.face.blink.value = id === 'Richard' ? 1 : 0
+        if (m.baby) m.head.rotation.y += 0.55 * envelope(t, 2.5, 3.9, 0.2) * sin((t - 2.5) * 6.5)
       }
       if (spot?.packing !== undefined)
         special(m, 'pack', spot.packing, smooth(spot.packing / 0.61), spot.exit)
       else if (on && !spot) special(m, story, t, focus, fall, shot?.returns)
-      m.base.scale.set((mirror * h) / 307, h / 307, h / 307)
+      m.base.scale.set((squash * mirror * h) / 307, ((2 - squash) ** 0.12 * h) / 307, h / 307)
       m.base.rotation.z = roll
       m.base.position.set(
         x * W,
@@ -484,15 +521,29 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       const second = t > 2.82,
         from = marks[ids.indexOf(second ? 'Jimmy' : 'Jamie')],
         to = marks[ids.indexOf(second ? 'Jamie' : 'Jimmy')]
-      const u = (t - (second ? 4.11 : 1.59)) / 0.67
-      if (u >= 0 && u <= 1 && from && to) {
+      const flight = second ? SNOW.back(t) : SNOW.over(t)
+      if (flight && from && to) {
         ball.visible = true
         ball.position.set(
-          (from.x + (to.x - from.x) * u) * W,
-          (1 - from.feet) * H + from.h * (0.746 + 0.241 * sin(PI * u)),
+          (from.x + (to.x - from.x) * flight.u) * W,
+          (1 - from.feet) * H + from.h * flight.up,
           1300,
         )
-        ball.scale.setScalar(0.051 * from.h)
+        ball.scale.setScalar(0.055 * from.h)
+      }
+      const burst = t - SNOW.hit
+      if (burst >= 0 && burst < 0.9 && to) {
+        bits.forEach((bit, i) => {
+          const a = i * 2.4,
+            speed = 0.45 + 0.3 * ((i * 0.37) % 1)
+          bit.visible = true
+          bit.position.set(
+            to.x * W + to.h * (cos(a) * speed * burst - 0.12 * burst),
+            (1 - to.feet) * H + to.h * (0.69 + sin(a) * speed * burst + 0.2 * burst - burst ** 2),
+            1300,
+          )
+          bit.scale.setScalar(to.h * (0.016 + 0.014 * ((i * 0.61) % 1)) * (1 - burst / 0.9))
+        })
       }
     }
     if (big) {
@@ -560,6 +611,16 @@ function special(
       hip.rotation.set(0, 0, (-1.06 + 0.35 * cos(11 * t + i * PI)) * p)
       knee.rotation.x = 1.08
     })
+  }
+  if (story === 'wall' && t >= WALL.hit) {
+    // Splayed against the glass, cheek first; still splayed on the floor.
+    const { stuck, down } = WALL.at(t)
+    const flat = Math.max(stuck, down)
+    arms.forEach((arm, i) => reachArm(arm, 44, i ? 34 : 22, 16, flat))
+    legs.forEach(({ hip }, i) => (hip.rotation.z += (i ? -0.32 : 0.32) * flat))
+    body.rotation.y = 0.55 * stuck
+    head.rotation.y = 0.5 * stuck
+    m.face.blink.value = Math.max(m.face.blink.value, flat)
   }
   if (story === 'pack') {
     const stoop = envelope(t, 0.05, 1.77, 0.4)

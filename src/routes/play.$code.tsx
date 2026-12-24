@@ -15,7 +15,8 @@ import { Leaderboard } from '@/components/game/Leaderboard'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader } from '@/components/game/RoundHeader'
 import { DemoBanner } from '@/components/game/ShowTitle'
-import { api, consumeHashParam, tokens, useRoomPoll } from '@/lib/api'
+import { api, ApiError, consumeHashParam, tokens, useRoomPoll } from '@/lib/api'
+import { useLateAnswer, type Draft } from '@/lib/late-answer'
 import {
   awayKey,
   isGuarded,
@@ -227,7 +228,7 @@ function JoinForm({
 }: {
   code: string
   state: GameState
-  refresh: () => void
+  refresh: () => Promise<void>
   onJoined: (token: string) => void
 }) {
   const [picked, setPicked] = useState<ProfileKey | null>(null)
@@ -453,12 +454,13 @@ function PlayerGame({
   state: GameState
   code: string
   token: string | null
-  refresh: () => void
+  refresh: () => Promise<void>
   clockOffset: number
   /** The TV's staged reveal while it is still running; null once the results are up. */
   show: RevealShowState | null
 }) {
   const { room, round, me } = state
+  const keepDraft = useLateAnswer({ code, token, round, clockOffset, refresh })
   if (!me) return null
 
   if (room.status === 'lobby' || !round) {
@@ -538,6 +540,7 @@ function PlayerGame({
           token={token}
           submitted={me.submission}
           refresh={refresh}
+          keepDraft={keepDraft}
         />
       )}
       {round.phase === 'review' && (
@@ -602,17 +605,26 @@ function BluffForm({
   token,
   submitted,
   refresh,
+  keepDraft,
 }: {
+  /** Told what is typed but not sent, so it can go in by itself when time runs out. */
+  keepDraft: (draft: Draft | null) => void
   code: string
   token: string | null
   movie: boolean
   submitted: string | null
-  refresh: () => void
+  refresh: () => Promise<void>
 }) {
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(!submitted)
   const [busy, setBusy] = useState(false)
+  // A first answer only: an answer already sent stands until a changed one is sent too.
+  function type(next: Draft) {
+    setTitle(next.title)
+    setText(next.text)
+    if (!submitted) keepDraft(next)
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!text.trim()) {
@@ -626,11 +638,15 @@ function BluffForm({
         body: movie ? { title, text } : { text },
         playerToken: token,
       })
-      setEditing(false)
+      keepDraft(null)
       toast.success('Answer locked in.')
-      refresh()
+      // Fetch it back first, or the empty form shows again for a moment.
+      await refresh()
+      setEditing(false)
     } catch (err) {
-      toast.error((err as Error).message)
+      // Closed a moment too soon: the draft is on its way in by itself and reports back.
+      const closing = err instanceof ApiError && err.status === 409 && !submitted
+      if (!closing) toast.error((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -668,7 +684,7 @@ function BluffForm({
             required
             maxLength={60}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => type({ title: e.target.value, text })}
           />
         </>
       )}
@@ -680,7 +696,7 @@ function BluffForm({
       <Textarea
         id="bluff"
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => type({ title, text: e.target.value })}
         maxLength={140}
         rows={3}
         className="text-lg bg-black/25"
@@ -706,7 +722,7 @@ function VotePanel({
   state: GameState
   code: string
   token: string | null
-  refresh: () => void
+  refresh: () => Promise<void>
 }) {
   const [busy, setBusy] = useState<string | null>(null)
   // A tap only picks a letter; the vote is sent when the player confirms, so a slip can be fixed.
@@ -736,8 +752,8 @@ function VotePanel({
         playerToken: token,
       })
       toast.success('Vote locked in!')
-      setPicked(null)
-      refresh()
+      // Hold the pick on screen until the vote comes back, or it looks undone for a moment.
+      await refresh()
     } catch (err) {
       toast.error((err as Error).message)
     } finally {
@@ -819,7 +835,11 @@ function VotePanel({
             disabled={pickedIndex < 0 || !!busy}
             onClick={() => pickedIndex >= 0 && vote(ballot[pickedIndex].id)}
           >
-            {pickedIndex >= 0 ? `Lock in ${ballotLetter(pickedIndex)}` : 'Pick a letter first'}
+            {busy
+              ? `Locking in ${ballotLetter(pickedIndex)}…`
+              : pickedIndex >= 0
+                ? `Lock in ${ballotLetter(pickedIndex)}`
+                : 'Pick a letter first'}
           </Button>
           <p className="mt-1 text-center text-xs text-muted-foreground">
             You can change your pick until you lock it in. Votes can’t be changed after that.

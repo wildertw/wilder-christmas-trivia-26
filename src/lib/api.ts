@@ -98,16 +98,24 @@ export function useRoomPoll<T extends GameState | HostState>(
     authRef.current = auth
   })
 
+  // Replies can arrive out of order. An older one must not undo a newer one (a vote that was
+  // just locked in would look unlocked until the next poll).
+  const asked = useRef(0)
+  const shown = useRef(0)
   const refresh = useCallback(async () => {
     if (!path) return
+    const turn = ++asked.current
     try {
       const t0 = Date.now()
       const s = await api<T>(path, authRef.current)
       const t1 = Date.now()
+      if (turn < shown.current) return
+      shown.current = turn
       setClockOffset(new Date(s.serverNow).getTime() - (t0 + t1) / 2)
       setState(s)
       setError(null)
     } catch (e) {
+      if (turn < shown.current) return
       setError(e instanceof ApiError ? e : new ApiError(0, 'Connection problem'))
     }
   }, [path])
