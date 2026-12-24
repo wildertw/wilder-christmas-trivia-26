@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  REVEAL_BEATS,
   REVEAL_TIMING,
   buildRevealShow,
   revealPositionAt,
   revealShowLengthMs,
   revealStepLabel,
   scoresBeforeRound,
+  truthIsOut,
+  verdictFor,
   type RevealShowOption,
 } from './reveal-show'
 
@@ -90,15 +93,77 @@ describe('revealPositionAt', () => {
 })
 
 describe('revealStepLabel', () => {
-  it('numbers the bluffs for phones and the host', () => {
+  it('numbers the answers without saying which one is the truth', () => {
     const steps = buildRevealShow([opt('a', 1), opt('c', 2), opt('t', 0, true)])
     expect(steps.map((_, i) => revealStepLabel(steps, i))).toEqual([
       'Who got fooled?',
-      'Bluff 1 of 2',
-      'Bluff 2 of 2',
-      'The truth',
+      'Answer 1 of 3',
+      'Answer 2 of 3',
+      'Answer 3 of 3',
       'Results',
     ])
+  })
+})
+
+describe('truthIsOut', () => {
+  const steps = buildRevealShow([opt('a', 1), opt('t', 1, true)])
+  const { introMs, bluffMs } = REVEAL_TIMING
+  const truthAt = introMs + bluffMs
+  const out = (ms: number) => truthIsOut(revealPositionAt(steps, ms))
+
+  it('keeps phones quiet until the TV has turned the truth card over', () => {
+    expect(REVEAL_BEATS.phoneMs).toBeGreaterThanOrEqual(REVEAL_BEATS.verdictMs + 700)
+    for (const ms of [0, introMs, truthAt - 1, truthAt, truthAt + REVEAL_BEATS.phoneMs - 1])
+      expect(out(ms)).toBe(false)
+  })
+  it('then stays out, on the board too', () => {
+    expect(out(truthAt + REVEAL_BEATS.phoneMs)).toBe(true)
+    expect(out(revealShowLengthMs(steps))).toBe(true)
+    expect(out(Infinity)).toBe(true)
+  })
+  it('every beat fits inside the shortest step', () => {
+    expect(REVEAL_BEATS.authorsMs + 200 + 600 + 320).toBeLessThan(REVEAL_TIMING.bluffManyMs - 800)
+  })
+})
+
+describe('verdictFor', () => {
+  const tag = (id: string) => ({ id, name: id, profile: null })
+  const option = (authors: string[], voters: string[], isTruth = false) => ({
+    id: authors.join() || 'truth',
+    text: '',
+    isTruth,
+    authors,
+    voters,
+    authorTags: authors.map(tag),
+    voterTags: voters.map(tag),
+  })
+  const reveal = {
+    correctTags: [tag('Knew')],
+    options: [
+      option(['Mom'], ['Dad', 'Sue']),
+      option(['Dad', 'Ben'], ['Jimmy']),
+      option([], ['Mom', 'Trey'], true),
+      option([], ['Lost']),
+    ],
+    awards: [{ playerId: 'Mom', name: 'Mom', profile: null, points: 4, reasons: [] }],
+  }
+  const says = (id: string) => {
+    const v = verdictFor(reveal, id)
+    return `${v.title} ${v.detail}`
+  }
+  it('tells each player how their round went', () => {
+    expect(says('Mom')).toBe('You spotted it! And your bluff fooled 2!')
+    expect(says('Trey')).toBe('You spotted it! Nothing gets past you.')
+    expect(says('Knew')).toBe('You knew it! Nothing gets past you.')
+    expect(says('Dad')).toBe('You fooled 1! But Mom got you too.')
+    expect(says('Ben')).toBe('You fooled 1! Sneaky.')
+    expect(says('Jimmy')).toBe('They got you! Dad & Ben got you with that one.')
+    expect(says('Lost')).toBe('They got you! Someone got you with that one.')
+    expect(says('Asleep')).toBe('No luck this time Bluff harder next round!')
+  })
+  it('adds up the points', () => {
+    expect(verdictFor(reveal, 'Mom').points).toBe(4)
+    expect(verdictFor(reveal, 'Jimmy').points).toBe(0)
   })
 })
 

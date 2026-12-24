@@ -25,9 +25,15 @@ import {
   writeSession,
 } from '@/lib/leave-guard'
 import { PROFILES, ballotLetter, rankPlayers, type ProfileKey } from '@/lib/game-logic'
-import { revealStepLabel, useRevealShow, type RevealShowState } from '@/lib/reveal-show'
+import {
+  revealStepLabel,
+  truthIsOut,
+  useRevealShow,
+  verdictFor,
+  type RevealShowState,
+} from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { beatAt, cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/play/$code')({
   head: () => ({ meta: [{ title: 'Play | Wilderdash 2026' }] }),
@@ -149,7 +155,7 @@ function PlayPage() {
       me={state.me.name}
       profile={state.me.profile}
       score={
-        showing
+        showing && !truthIsOut(show)
           ? state.me.score -
             (state.round?.reveal?.awards.find((a) => a.playerId === state.me?.id)?.points ?? 0)
           : state.me.score
@@ -546,28 +552,34 @@ function PlayerGame({
       {(round.phase === 'read' || round.phase === 'vote') && (
         <VotePanel state={state} code={code} token={token} refresh={refresh} />
       )}
-      {round.phase === 'reveal' && show && (
-        <div className="marquee p-6 text-center space-y-2" role="status">
-          <PageCast
-            className="result-star"
-            key={round.number}
-            who={me.profile ?? 'AutumnDog'}
-            story="waiting"
-          />
-          <p className="font-display text-2xl text-primary">Eyes on the TV!</p>
-          <p className="text-lg">{revealStepLabel(show.steps, show.index)}</p>
-          <p className="text-sm text-muted-foreground">
-            Your points show up here once the real answer is out.
-          </p>
-        </div>
-      )}
-      {round.phase === 'reveal' && !show && (
+      {round.phase === 'reveal' && (
         <div className="space-y-4">
-          <MyRoundResult state={state} />
-          <RevealBoard round={round} />
-          <p className="text-center text-sm text-muted-foreground">
-            Next round starts when the host is ready.
-          </p>
+          {show && !truthIsOut(show) ? (
+            <div className="marquee p-6 text-center space-y-2" role="status">
+              <PageCast
+                className="result-star"
+                key={round.number}
+                who={me.profile ?? 'AutumnDog'}
+                story="waiting"
+              />
+              <p className="font-display text-2xl text-primary">Eyes on the TV!</p>
+              <p className="text-lg">{revealStepLabel(show.steps, show.index)}</p>
+              <p className="text-sm text-muted-foreground">
+                Your points show up here once the real answer is out.
+              </p>
+            </div>
+          ) : (
+            <MyRoundResult state={state} />
+          )}
+          {/* The full board waits for the TV's, but the result above stays put. */}
+          {!show && (
+            <>
+              <RevealBoard round={round} />
+              <p className="text-center text-sm text-muted-foreground">
+                Next round starts when the host is ready.
+              </p>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -820,19 +832,25 @@ function VotePanel({
 
 function MyRoundResult({ state }: { state: GameState }) {
   const me = state.me!
-  const award = state.round?.reveal?.awards.find((a) => a.playerId === me.id)
+  const round = state.round!
+  const verdict = round.reveal && verdictFor(round.reveal, me.id)
   return (
     <div className="marquee p-4 text-center pop-in" role="status">
       <PageCast
         className="result-star"
-        key={state.round!.number}
+        key={round.number}
         who={me.profile ?? 'AutumnDog'}
-        story={resultMove(state.round!, me.profile)}
+        story={resultMove(round, me.profile)}
       />
-      <p className="font-display text-3xl text-primary">+{award?.points ?? 0}</p>
-      <p className="text-sm">
-        {award ? 'Nice work this round!' : 'No points this round — bluff harder!'}
-      </p>
+      {verdict && (
+        <>
+          <p className="font-display text-2xl text-primary">{verdict.title}</p>
+          <p className="beat font-display text-4xl" style={beatAt(250)}>
+            +{verdict.points}
+          </p>
+          <p className="text-sm">{verdict.detail}</p>
+        </>
+      )}
     </div>
   )
 }

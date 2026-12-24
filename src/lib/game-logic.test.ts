@@ -13,6 +13,7 @@ import {
   multiplierForRound,
   normalizeAnswer,
   pickNextQuestion,
+  podium,
   rankPlayers,
   shuffle,
 } from './game-logic'
@@ -196,5 +197,24 @@ describe('rankPlayers', () => {
       { name: 'C', score: 5 },
     ])
     expect(r.map((p) => p.place)).toEqual([1, 2, 2])
+  })
+})
+
+describe('podium', () => {
+  const places = (...scores: number[]) =>
+    podium(rankPlayers(scores.map((score, i) => ({ name: 'ABCDEFGH'[i], score })))).map(
+      (p) => `${p.name}${p.place}`,
+    )
+  it('shows the top three', () => {
+    expect(places(9, 7, 5, 3)).toEqual(['A1', 'B2', 'C3'])
+  })
+  it('keeps everyone who tied for a podium place', () => {
+    expect(places(9, 7, 5, 5, 3)).toEqual(['A1', 'B2', 'C3', 'D3'])
+    expect(places(9, 7, 7, 7, 3)).toEqual(['A1', 'B2', 'C2', 'D2'])
+    expect(places(9, 9, 9, 9, 3)).toEqual(['A1', 'B1', 'C1', 'D1'])
+  })
+  it('works with fewer than three players', () => {
+    expect(places(4, 2)).toEqual(['A1', 'B2'])
+    expect(places()).toEqual([])
   })
 })

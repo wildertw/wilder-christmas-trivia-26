@@ -15,6 +15,7 @@ import {
   type Story,
 } from './program'
 import type { Shot } from './choreography'
+import { createPacer } from './pacing'
 import { Marquee } from './Marquee'
 import './pages.css'
 
@@ -92,6 +93,9 @@ export function PageCast({
       idleAt = 0
     let engine: ReturnType<typeof import('./choreography').pageStage> | undefined
     let shot: Shot | undefined
+    const due = createPacer()
+    const lengthOf = (s: Shot) =>
+      duration(Object.values(s.responses ?? {}).includes('pack') ? 'pack' : s.story)
     const deal = playlist(() => (company ? companyScenes() : scenesFor(who, cast)))
     // Someone typing, tapping or scrolling needs to see the page: hold the big scenes back.
     let usedAt = performance.now()
@@ -119,16 +123,7 @@ export function PageCast({
       run(scene.who, scene.story)
     }
     function schedule() {
-      if (
-        !raf &&
-        engine &&
-        live &&
-        visible &&
-        !hold &&
-        !motion.matches &&
-        !document.hidden &&
-        (rotate || loop || shot)
-      )
+      if (!raf && engine && live && visible && !hold && !motion.matches && !document.hidden)
         raf = requestAnimationFrame(tick)
     }
     function paint() {
@@ -139,27 +134,26 @@ export function PageCast({
     function tick(now: number) {
       raf = 0
       if (!visible || document.hidden || !live || hold || motion.matches) return
-      if (last && now - last < 1000 / (shot ? 51 : 20)) {
+      const acting = !!shot && clock - shot.start < lengthOf(shot)
+      if (!due(now, last, acting)) {
         schedule()
         return
       }
       clock += last ? Math.min(0.15, (now - last) / 1000) : 0
       last = now
-      if (
-        shot &&
-        clock - shot.start >=
-          duration(Object.values(shot.responses ?? {}).includes('pack') ? 'pack' : shot.story)
-      ) {
-        if (
-          (shot.story === 'pack' && !shot.returns) ||
-          Object.values(shot.responses ?? {}).includes('pack')
-        ) {
-          engine?.draw(clock, shot)
+      if (shot && clock - shot.start >= lengthOf(shot)) {
+        const someLeft = Object.values(shot.responses ?? {}).includes('pack')
+        if (someLeft || (shot.story === 'pack' && !shot.returns)) {
+          // Keep the shot: it remembers who has gone. Anyone still here carries on idling.
           el.dataset.act = 'departed'
-          return
+          if (!someLeft) {
+            engine?.draw(clock, shot)
+            return
+          }
+        } else {
+          shot = undefined
+          el.dataset.act = 'idle'
         }
-        shot = undefined
-        el.dataset.act = 'idle'
       }
       if (!shot && clock >= idleAt) next()
       paint()

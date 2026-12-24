@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { PublicRound } from './types'
+import type { PlayerTag, PublicRound } from './types'
 
 /**
  * The staged "big reveal": once a round is revealed, the TV walks through the bluffs one at a
@@ -19,6 +19,20 @@ export const REVEAL_TIMING = {
   bluffManyMs: 4500,
   manyBluffs: 6,
   truthMs: 7000,
+} as const
+
+/**
+ * Beats inside a step, in ms from its start. The TV's cards use them as animation delays. A picked
+ * bluff and the truth open the same way, so nothing says which is which until the stamp or the flip.
+ */
+export const REVEAL_BEATS = {
+  pickersMs: 500,
+  /** The red BLUFF! stamp, or the truth card turning over. */
+  verdictMs: 1700,
+  authorsMs: 2500,
+  spottedMs: 2500,
+  /** Phones show each player's own result, safely after the TV's truth card has turned over. */
+  phoneMs: 3000,
 } as const
 
 export interface RevealShowOption {
@@ -105,20 +119,28 @@ export function revealPositionAt(steps: readonly RevealStep[], elapsedMs: number
   return { index: last, step: steps[last], stepLeftMs: null, totalLeftMs: 0, done: true }
 }
 
-/** Progress label for phones and the host, e.g. "Bluff 2 of 4" or "The truth". */
+/** True once the TV has shown the real answer, so phones can show their player's result. */
+export function truthIsOut({ step, stepLeftMs, done }: RevealPosition): boolean {
+  if (done) return true
+  return step.kind === 'truth' && step.durationMs - (stepLeftMs ?? 0) >= REVEAL_BEATS.phoneMs
+}
+
+/**
+ * Progress label for phones and the host, e.g. "Answer 2 of 4". It never says whether that answer
+ * is a bluff or the truth: phones would give it away before the TV does.
+ */
 export function revealStepLabel(steps: readonly RevealStep[], index: number): string {
   const step = steps[index]
   if (!step) return ''
-  const bluffSteps = steps.filter((s) => s.kind === 'bluff')
+  const answers = steps.filter((s) => s.kind === 'bluff' || s.kind === 'truth')
   switch (step.kind) {
     case 'intro':
       return 'Who got fooled?'
     case 'unpicked':
       return 'Bluffs nobody picked'
     case 'bluff':
-      return `Bluff ${bluffSteps.indexOf(step) + 1} of ${bluffSteps.length}`
     case 'truth':
-      return 'The truth'
+      return `Answer ${answers.indexOf(step) + 1} of ${answers.length}`
     case 'board':
       return 'Results'
   }
@@ -135,6 +157,39 @@ export function scoresBeforeRound<T extends { id: string; score: number }>(
   const pts = new Map<string, number>()
   for (const a of awards) pts.set(a.playerId, (pts.get(a.playerId) ?? 0) + a.points)
   return players.map((p) => (pts.has(p.id) ? { ...p, score: p.score - pts.get(p.id)! } : p))
+}
+
+/** How the round went for one player, for their phone. */
+export function verdictFor(
+  reveal: Pick<NonNullable<PublicRound['reveal']>, 'options' | 'correctTags' | 'awards'>,
+  playerId: string,
+): { title: string; detail: string; points: number } {
+  const isMe = (t: PlayerTag) => t.id === playerId
+  const points = reveal.awards
+    .filter((a) => a.playerId === playerId)
+    .reduce((sum, a) => sum + a.points, 0)
+  const fooled = reveal.options
+    .filter((o) => !o.isTruth && o.authorTags.some(isMe))
+    .reduce((sum, o) => sum + o.voterTags.length, 0)
+  const pick = reveal.options.find((o) => o.voterTags.some(isMe))
+  const knew = reveal.correctTags.some(isMe)
+  if (knew || pick?.isTruth) {
+    return {
+      title: knew ? 'You knew it!' : 'You spotted it!',
+      detail: fooled ? `And your bluff fooled ${fooled}!` : 'Nothing gets past you.',
+      points,
+    }
+  }
+  const authors = pick?.authorTags.map((t) => t.name).join(' & ')
+  if (fooled) {
+    const detail = pick ? `But ${authors || 'someone'} got you too.` : 'Sneaky.'
+    return { title: `You fooled ${fooled}!`, detail, points }
+  }
+  if (pick) {
+    const detail = `${authors || 'Someone'} got you with that one.`
+    return { title: 'They got you!', detail, points }
+  }
+  return { title: 'No luck this time', detail: 'Bluff harder next round!', points }
 }
 
 export interface RevealShowState extends RevealPosition {

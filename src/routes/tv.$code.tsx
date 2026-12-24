@@ -15,7 +15,7 @@ import { RevealShow } from '@/components/game/RevealShow'
 import { RoundHeader } from '@/components/game/RoundHeader'
 import { Bulbs, DemoBanner, ShowTitle } from '@/components/game/ShowTitle'
 import { useJoinUrl, useRoomPoll } from '@/lib/api'
-import { rankPlayers } from '@/lib/game-logic'
+import { podium, rankPlayers } from '@/lib/game-logic'
 import { scoresBeforeRound, useRevealShow } from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -350,11 +350,11 @@ function Finale({ state }: { state: GameState }) {
         <p className="font-display text-3xl mt-3">{winners[0]?.score ?? 0} points</p>
         <FinalCast players={state.players} />
       </div>
-      <div className="flex justify-center gap-4 items-end" aria-label="Podium">
-        {ranked.slice(0, 3).map((p) => (
-          <div key={p.id} className="text-center flex flex-col items-center">
+      <div className="flex justify-center gap-2 items-end sm:gap-4" aria-label="Podium">
+        {podium(ranked).map((p) => (
+          <div key={p.id} className="min-w-0 text-center flex flex-col items-center">
             <Avatar profile={p.profile} name={p.name} size="lg" />
-            <p className="text-xl font-semibold mt-1">{p.name}</p>
+            <p className="max-w-full truncate text-xl font-semibold mt-1">{p.name}</p>
             <div
               className={cn(
                 'mt-2 w-28 rounded-t-lg bg-secondary font-display text-4xl grid place-items-center',

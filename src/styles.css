@@ -206,9 +206,137 @@ code {
   }
 }
 
+/* Beats inside a staged card, delayed by --at (see REVEAL_BEATS and beatAt).
+   The plain styles are always the last frame, so with reduced motion the finished card just shows.
+   Only opacity and transform move: the TV measures the card to fit it on the screen. */
+.beat {
+  animation: beatIn 320ms cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--at, 0ms) both;
+}
+@keyframes beatIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.8);
+  }
+}
+.fade-beat {
+  animation: fadeBeat 200ms ease-out var(--at, 0ms) both;
+}
+@keyframes fadeBeat {
+  from {
+    opacity: 0;
+  }
+}
+.beat-out {
+  opacity: 0;
+  animation: beatOut 140ms ease-in var(--at, 0ms) both;
+}
+@keyframes beatOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.stamp {
+  transform: rotate(-4deg) scale(1.35);
+  animation: stamp 300ms cubic-bezier(0.3, 0, 0.4, 1) var(--at, 0ms) both;
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-16deg) scale(3.4);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-3deg) scale(1.2);
+  }
+}
+.jolt {
+  animation: jolt 260ms ease-out var(--at, 0ms) both;
+}
+@keyframes jolt {
+  25% {
+    transform: translate(-6px, 5px);
+  }
+  60% {
+    transform: translate(4px, -2px);
+  }
+}
+.red-ring {
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--secondary);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+/* Two things in the same spot: one leaves as the other arrives. */
+.swap {
+  display: grid;
+  place-items: center;
+}
+.swap > * {
+  grid-area: 1 / 1;
+}
+.flip {
+  display: grid;
+  perspective: 1800px;
+}
+.flip > * {
+  grid-area: 1 / 1;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.flip-front {
+  transform: rotateY(-180deg);
+  animation: flipAway 700ms cubic-bezier(0.5, 0, 0.2, 1) var(--at, 0ms) both;
+}
+.flip-back {
+  position: relative;
+  display: grid;
+  animation: flipIn 700ms cubic-bezier(0.5, 0, 0.2, 1) var(--at, 0ms) both;
+}
+@keyframes flipAway {
+  from {
+    transform: rotateY(0deg);
+  }
+}
+@keyframes flipIn {
+  from {
+    transform: rotateY(180deg);
+  }
+}
+.halo {
+  position: absolute;
+  inset: 0;
+  border: 6px solid var(--gold);
+  border-radius: var(--radius);
+  opacity: 0;
+  pointer-events: none;
+  animation: halo 700ms ease-out var(--at, 0ms);
+}
+@keyframes halo {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.06, 1.12);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bulbs,
-  .pop-in {
+  .pop-in,
+  .beat,
+  .fade-beat,
+  .beat-out,
+  .stamp,
+  .jolt,
+  .flip-front,
+  .flip-back,
+  .halo {
     animation: none !important;
   }
 }

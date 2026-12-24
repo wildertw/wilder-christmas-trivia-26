@@ -267,6 +267,11 @@ export function rankPlayers<T extends { score: number; name: string }>(
   })
 }
 
+/** Everyone in 1st to 3rd place. Ties share a place, so this can be more than three people. */
+export function podium<T extends { place: number }>(ranked: T[]): T[] {
+  return ranked.filter((p) => p.place <= 3)
+}
+
 /**
  * Named family profiles. Order matches the 3×3 sprite in /wilder-avatars.avif (row-major).
  * A profile can be claimed by at most one player per room (enforced server-side).

@@ -1,26 +1,33 @@
 import { ballotLetter } from '@/lib/game-logic'
-import type { RevealShowState } from '@/lib/reveal-show'
+import { REVEAL_BEATS, type RevealShowState } from '@/lib/reveal-show'
 import type { PlayerTag, PublicRound, RevealOption } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { beatAt, cn } from '@/lib/utils'
 import { CheckCircle2, PenLine, Users } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { Avatar } from './Avatar'
 
-/** A big avatar + name, readable from across the room. */
-function BigTag({ tag }: { tag: PlayerTag }) {
+const { pickersMs, verdictMs, authorsMs, spottedMs } = REVEAL_BEATS
+
+/** A big avatar + name, readable from across the room. `at` is when it pops in. */
+function BigTag({ tag, at }: { tag: PlayerTag; at: number }) {
   return (
-    <li className="inline-flex items-center gap-4 rounded-full bg-black/25 py-1.5 pl-1.5 pr-6 text-4xl font-semibold">
+    <li
+      style={beatAt(at)}
+      className="beat inline-flex items-center gap-4 rounded-full bg-black/25 py-1.5 pl-1.5 pr-6 text-4xl font-semibold"
+    >
       <Avatar profile={tag.profile} name={tag.name} size="xl" className="size-20" />
       {tag.name}
     </li>
   )
 }
 
-function TagRow({ tags, label }: { tags: PlayerTag[]; label: string }) {
+/** Names pop in one after another. A big party speeds up, so the row is never late. */
+function TagRow({ tags, label, at }: { tags: PlayerTag[]; label: string; at: number }) {
+  const gap = Math.min(120, 600 / tags.length)
   return (
     <ul className="flex flex-wrap justify-center gap-3" aria-label={label}>
-      {tags.map((t) => (
-        <BigTag key={t.id} tag={t} />
+      {tags.map((t, i) => (
+        <BigTag key={t.id} tag={t} at={at + i * gap} />
       ))}
     </ul>
   )
@@ -29,6 +36,32 @@ function TagRow({ tags, label }: { tags: PlayerTag[]; label: string }) {
 function authorsOf(o: RevealOption) {
   return o.authorTags.length ? o.authorTags.map((t) => t.name).join(' & ') : 'unknown'
 }
+
+/**
+ * The top of a picked answer, before anyone knows if it's true: the answer, then who picked it.
+ * Bluffs and the truth both open with exactly this.
+ */
+function Mystery({ letter, text }: { letter: string; text: string }) {
+  return (
+    <p className="text-5xl md:text-6xl font-semibold leading-tight">
+      <span className="font-display text-primary mr-4">{letter}</span>
+      {text}
+    </p>
+  )
+}
+const PILL = 'rounded-full px-6 py-1.5 font-display text-3xl tracking-widest'
+function TruthOrBluff() {
+  return <span className={cn(PILL, 'bg-black/25 text-primary')}>TRUTH OR BLUFF?</span>
+}
+function PickedBy({ count }: { count: number }) {
+  return (
+    <span className="beat flex items-center gap-3" style={beatAt(pickersMs)}>
+      <Users className="size-10" aria-hidden />
+      {count ? `Picked by ${count}` : 'Nobody picked it…'}
+    </span>
+  )
+}
+const WRITTEN_BY = 'space-y-3 border-t border-border pt-5'
 
 const MIN_ZOOM = 0.4
 /** Space kept under the card for the page padding and the row of bulbs. */
@@ -118,44 +151,50 @@ export function RevealShow({ round, show }: { round: PublicRound; show: RevealSh
     const o = byId.get(step.optionId)
     if (o) {
       body = (
-        <div className="card-panel border-secondary px-8 py-10 space-y-8 text-center">
-          <div className="flex items-center justify-center gap-3">
-            <span className="rounded-full bg-secondary px-6 py-1.5 font-display text-3xl tracking-widest">
-              BLUFF
-            </span>
+        <div className="jolt relative" style={beatAt(verdictMs + 160)}>
+          <div className="card-panel px-8 py-10 space-y-8 text-center">
+            <div className="swap">
+              <div className="beat-out" style={beatAt(verdictMs)} aria-hidden>
+                <TruthOrBluff />
+              </div>
+              <span className={cn(PILL, 'stamp bg-secondary')} style={beatAt(verdictMs)}>
+                BLUFF!
+              </span>
+            </div>
+            <Mystery letter={ballotLetter(indexOf.get(o.id) ?? 0)} text={o.text} />
+            <div className="space-y-3">
+              <div className="swap font-display text-4xl text-primary">
+                <div className="beat-out" style={beatAt(verdictMs)} aria-hidden>
+                  <PickedBy count={o.voterTags.length} />
+                </div>
+                <p className="beat flex items-center gap-3" style={beatAt(verdictMs + 160)}>
+                  <Users className="size-10" aria-hidden />
+                  Fooled {o.voterTags.length}
+                </p>
+              </div>
+              <TagRow tags={o.voterTags} label="Fell for it" at={pickersMs + 120} />
+            </div>
+            <div className={cn(WRITTEN_BY, 'fade-beat')} style={beatAt(authorsMs)}>
+              <p className="flex items-center justify-center gap-2 text-3xl text-muted-foreground">
+                <PenLine className="size-7" aria-hidden />
+                Written by
+              </p>
+              {o.authorTags.length ? (
+                <TagRow tags={o.authorTags} label="Written by" at={authorsMs + 200} />
+              ) : (
+                <p className="text-3xl">unknown</p>
+              )}
+            </div>
           </div>
-          <p className="text-5xl md:text-6xl font-semibold leading-tight">
-            <span className="font-display text-primary mr-4">
-              {ballotLetter(indexOf.get(o.id) ?? 0)}
-            </span>
-            {o.text}
-          </p>
-          <div className="space-y-3">
-            <p className="flex items-center justify-center gap-3 font-display text-4xl text-primary">
-              <Users className="size-10" aria-hidden />
-              Fooled {o.voterTags.length}
-            </p>
-            <TagRow tags={o.voterTags} label="Fell for it" />
-          </div>
-          <div className="space-y-3 border-t border-border pt-5">
-            <p className="flex items-center justify-center gap-2 text-3xl text-muted-foreground">
-              <PenLine className="size-7" aria-hidden />
-              Written by
-            </p>
-            {o.authorTags.length ? (
-              <TagRow tags={o.authorTags} label="Written by" />
-            ) : (
-              <p className="text-3xl">unknown</p>
-            )}
-          </div>
+          <div className="fade-beat red-ring" style={beatAt(verdictMs + 160)} aria-hidden />
         </div>
       )
     }
   } else if (step.kind === 'truth') {
     const o = step.optionId ? byId.get(step.optionId) : undefined
     const spotted = o?.voterTags ?? []
-    body = (
-      <div className="answer-card px-8 py-10 space-y-6 text-center">
+    const answer = (
+      <div className="answer-card flex flex-col justify-center gap-6 px-8 py-10 text-center">
         <p className="flex items-center justify-center gap-2 text-3xl font-bold uppercase tracking-[0.3em]">
           <CheckCircle2 className="size-8" aria-hidden />
           The real answer
@@ -167,18 +206,49 @@ export function RevealShow({ round, show }: { round: PublicRound; show: RevealSh
         {spotted.length > 0 && (
           <div className="space-y-2">
             <p className="text-3xl font-semibold">Spotted it</p>
-            <TagRow tags={spotted} label="Spotted the truth" />
+            <TagRow tags={spotted} label="Spotted the truth" at={spottedMs} />
           </div>
         )}
         {r.correctTags.length > 0 && (
           <div className="space-y-2">
             <p className="text-3xl font-semibold">Knew it outright</p>
-            <TagRow tags={r.correctTags} label="Knew it outright" />
+            <TagRow tags={r.correctTags} label="Knew it outright" at={spottedMs + 300} />
           </div>
         )}
         {spotted.length === 0 && r.correctTags.length === 0 && (
-          <p className="text-4xl font-semibold">Nobody found it. The bluffers win this one!</p>
+          <p className="beat text-4xl font-semibold" style={beatAt(spottedMs)}>
+            Nobody found it. The bluffers win this one!
+          </p>
         )}
+      </div>
+    )
+    // Opens as the same green card as a bluff, then turns over. The space for "Written by" is held
+    // open, so the two cards can't be told apart by their size.
+    body = (
+      <div className="flip" style={beatAt(verdictMs)}>
+        <div className="flip-front card-panel px-8 py-10 space-y-8 text-center" aria-hidden>
+          <div className="swap">
+            <TruthOrBluff />
+          </div>
+          <Mystery
+            letter={o ? ballotLetter(indexOf.get(o.id) ?? 0) : ''}
+            text={o?.text ?? r.answer}
+          />
+          <div className="space-y-3">
+            <div className="swap font-display text-4xl text-primary">
+              <PickedBy count={spotted.length} />
+            </div>
+            <TagRow tags={spotted} label="Picked by" at={pickersMs + 120} />
+          </div>
+          <div className={cn(WRITTEN_BY, 'invisible')}>
+            <p className="text-3xl">&nbsp;</p>
+            <div className="h-[92px]" />
+          </div>
+        </div>
+        <div className="flip-back">
+          {answer}
+          <div className="halo" style={beatAt(verdictMs + 550)} aria-hidden />
+        </div>
       </div>
     )
   }

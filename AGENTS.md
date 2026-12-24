@@ -93,6 +93,14 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   the TV they play beside the QR code so it stays scannable. The TV lobby's **Play intro** button plays
   `intro.mp4` (`phone.mp4` in portrait). `FamilyShow.tsx`/`stage.ts` are the package's standalone preview stage;
   no route mounts them.
+  A visible cast never stops drawing: when its scene ends it idles, and after `pack` the people who left stay
+  gone while the rest idle. `pacing.ts` picks which refreshes to draw (60 a second in scenes, 30 idle).
+- **Staged reveal beats**: `REVEAL_BEATS` in `src/lib/reveal-show.ts` times what happens inside a card (picked by,
+  then the BLUFF! stamp or the truth card's flip, then who wrote or spotted it). `RevealShow.tsx` passes them to
+  the `.beat` classes in `src/styles.css` through `beatAt`; the resting styles are the last frame, so reduced
+  motion shows the finished card. A picked bluff and the truth must look identical until that moment, and
+  `revealStepLabel` must not say which is which. Phones show the player's own result (`verdictFor`) once
+  `truthIsOut`, about a second after the TV's card turns over, and the full board when the TV's board is up.
 - Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
   falling back to any unused question. The last round (`totalRounds`) is double points.
 - **Question plan** (`rooms.question_plan`, type `QuestionPlan`): `random`, `selected` (ordered `queue`,
