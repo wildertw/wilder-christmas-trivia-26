@@ -15,6 +15,7 @@ import { Route as HostCodeRouteImport } from './routes/host.$code'
 import { Route as PlayCodeRouteImport } from './routes/play.$code'
 import { Route as TvCodeRouteImport } from './routes/tv.$code'
 import { Route as ApiRoomCodeBankRouteImport } from './routes/api.room.$code.bank'
+import { Route as ApiRoomCodeGamesRouteImport } from './routes/api.room.$code.games'
 import { Route as ApiRoomCodeHostRouteImport } from './routes/api.room.$code.host'
 import { Route as ApiRoomCodeJoinRouteImport } from './routes/api.room.$code.join'
 import { Route as ApiRoomCodeLeaveRouteImport } from './routes/api.room.$code.leave'
@@ -50,6 +51,11 @@ const TvCodeRoute = TvCodeRouteImport.update({
 const ApiRoomCodeBankRoute = ApiRoomCodeBankRouteImport.update({
   id: '/api/room/$code/bank',
   path: '/api/room/$code/bank',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRoomCodeGamesRoute = ApiRoomCodeGamesRouteImport.update({
+  id: '/api/room/$code/games',
+  path: '/api/room/$code/games',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRoomCodeHostRoute = ApiRoomCodeHostRouteImport.update({
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/play/$code': typeof PlayCodeRoute
   '/tv/$code': typeof TvCodeRoute
   '/api/room/$code/bank': typeof ApiRoomCodeBankRoute
+  '/api/room/$code/games': typeof ApiRoomCodeGamesRoute
   '/api/room/$code/host': typeof ApiRoomCodeHostRoute
   '/api/room/$code/join': typeof ApiRoomCodeJoinRoute
   '/api/room/$code/leave': typeof ApiRoomCodeLeaveRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/play/$code': typeof PlayCodeRoute
   '/tv/$code': typeof TvCodeRoute
   '/api/room/$code/bank': typeof ApiRoomCodeBankRoute
+  '/api/room/$code/games': typeof ApiRoomCodeGamesRoute
   '/api/room/$code/host': typeof ApiRoomCodeHostRoute
   '/api/room/$code/join': typeof ApiRoomCodeJoinRoute
   '/api/room/$code/leave': typeof ApiRoomCodeLeaveRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/play/$code': typeof PlayCodeRoute
   '/tv/$code': typeof TvCodeRoute
   '/api/room/$code/bank': typeof ApiRoomCodeBankRoute
+  '/api/room/$code/games': typeof ApiRoomCodeGamesRoute
   '/api/room/$code/host': typeof ApiRoomCodeHostRoute
   '/api/room/$code/join': typeof ApiRoomCodeJoinRoute
   '/api/room/$code/leave': typeof ApiRoomCodeLeaveRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/play/$code'
     | '/tv/$code'
     | '/api/room/$code/bank'
+    | '/api/room/$code/games'
     | '/api/room/$code/host'
     | '/api/room/$code/join'
     | '/api/room/$code/leave'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/play/$code'
     | '/tv/$code'
     | '/api/room/$code/bank'
+    | '/api/room/$code/games'
     | '/api/room/$code/host'
     | '/api/room/$code/join'
     | '/api/room/$code/leave'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/play/$code'
     | '/tv/$code'
     | '/api/room/$code/bank'
+    | '/api/room/$code/games'
     | '/api/room/$code/host'
     | '/api/room/$code/join'
     | '/api/room/$code/leave'
@@ -178,6 +190,7 @@ export interface RootRouteChildren {
   PlayCodeRoute: typeof PlayCodeRoute
   TvCodeRoute: typeof TvCodeRoute
   ApiRoomCodeBankRoute: typeof ApiRoomCodeBankRoute
+  ApiRoomCodeGamesRoute: typeof ApiRoomCodeGamesRoute
   ApiRoomCodeHostRoute: typeof ApiRoomCodeHostRoute
   ApiRoomCodeJoinRoute: typeof ApiRoomCodeJoinRoute
   ApiRoomCodeLeaveRoute: typeof ApiRoomCodeLeaveRoute
@@ -228,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/api/room/$code/bank'
       fullPath: '/api/room/$code/bank'
       preLoaderRoute: typeof ApiRoomCodeBankRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/room/$code/games': {
+      id: '/api/room/$code/games'
+      path: '/api/room/$code/games'
+      fullPath: '/api/room/$code/games'
+      preLoaderRoute: typeof ApiRoomCodeGamesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/room/$code/host': {
@@ -282,6 +302,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlayCodeRoute: PlayCodeRoute,
   TvCodeRoute: TvCodeRoute,
   ApiRoomCodeBankRoute: ApiRoomCodeBankRoute,
+  ApiRoomCodeGamesRoute: ApiRoomCodeGamesRoute,
   ApiRoomCodeHostRoute: ApiRoomCodeHostRoute,
   ApiRoomCodeJoinRoute: ApiRoomCodeJoinRoute,
   ApiRoomCodeLeaveRoute: ApiRoomCodeLeaveRoute,

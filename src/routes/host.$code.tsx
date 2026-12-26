@@ -49,6 +49,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { AnswersTab } from '@/components/game/AnswersTab'
 import { Avatar } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
 import { Countdown } from '@/components/game/Countdown'
@@ -60,7 +61,7 @@ import { api, consumeHashParam, joinUrl, tokens, useOrigin, useRoomPoll } from '
 import { CATEGORIES, rankPlayers, type Category } from '@/lib/game-logic'
 import { revealStepLabel, useRevealShow } from '@/lib/reveal-show'
 import type { BankQuestion, HostState } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cn, saveFile } from '@/lib/utils'
 
 export const Route = createFileRoute('/host/$code')({
   head: () => ({
@@ -147,7 +148,7 @@ function HostPage() {
       )}
       <main className="mx-auto max-w-content px-4 sm:px-6 py-6">
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="mb-4 h-auto w-full sm:w-auto bg-black/30 [&>button]:min-h-10 [&>button]:px-2 sm:[&>button]:px-3 [&>button]:text-sm">
+          <TabsList className="mb-4 h-auto w-full flex-wrap sm:w-auto bg-black/30 [&>button]:min-h-10 [&>button]:px-1.5 sm:[&>button]:px-3 [&>button]:text-sm">
             <TabsTrigger value="game">Game</TabsTrigger>
             <TabsTrigger value="bank">
               Question bank
@@ -157,11 +158,13 @@ function HostPage() {
                 </span>
               )}
             </TabsTrigger>
+            <TabsTrigger value="answers">Answers</TabsTrigger>
             <TabsTrigger value="room">Room & links</TabsTrigger>
           </TabsList>
           <TabsContent value="game">
             <GameTab
               openBank={() => setTab('bank')}
+              openAnswers={() => setTab('answers')}
               state={state}
               code={code}
               token={token}
@@ -176,6 +179,13 @@ function HostPage() {
               state={state}
               refresh={refresh}
               back={() => setTab('game')}
+            />
+          </TabsContent>
+          <TabsContent value="answers">
+            <AnswersTab
+              code={code}
+              token={token}
+              version={`${state.room.status}:${state.round?.number}:${state.round?.phase}`}
             />
           </TabsContent>
           <TabsContent value="room">
@@ -262,6 +272,7 @@ function useHostAction(code: string, token: string | null, refresh: () => void) 
 
 function GameTab({
   openBank,
+  openAnswers,
   state,
   code,
   token,
@@ -273,6 +284,7 @@ function GameTab({
   token: string | null
   refresh: () => void
   openBank: () => void
+  openAnswers: () => void
   clockOffset: number
 }) {
   const { run, busy } = useHostAction(code, token, refresh)
@@ -353,14 +365,22 @@ function GameTab({
             <FinalCast players={state.players} />
             <p className="font-display text-3xl text-primary">Game over!</p>
             <p className="text-muted-foreground">The TV is showing the champion and podium.</p>
-            <Button
-              onClick={() =>
-                run({ action: 'playAgain' }, 'New game ready — same players, scores reset.')
-              }
-              disabled={busy}
-            >
-              <RotateCcw aria-hidden /> Play again with the same players
-            </Button>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button variant="outline" onClick={openAnswers}>
+                <Eye aria-hidden /> See everyone’s answers
+              </Button>
+              <Button
+                onClick={() =>
+                  run(
+                    { action: 'playAgain' },
+                    'New game ready: same players, scores reset. The last game is saved in Answers.',
+                  )
+                }
+                disabled={busy}
+              >
+                <RotateCcw aria-hidden /> Play again with the same players
+              </Button>
+            </div>
           </div>
         )}
 
@@ -1167,14 +1187,7 @@ function BankTab({
         verified,
       })),
     }
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
-    )
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `wilderdash-questions-${code}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    saveFile(`wilderdash-questions-${code}.json`, JSON.stringify(file, null, 2), 'application/json')
     toast.success(`Saved ${items.length} questions to a file`)
   }
 

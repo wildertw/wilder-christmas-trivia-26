@@ -172,3 +172,20 @@ export const scoreEvents = pgTable(
   },
   (t) => [unique('score_events_round_player_reason_uq').on(t.roundId, t.playerId, t.reason)],
 )
+
+/**
+ * Finished games. "Play again" clears a room's rounds, so it first stores the whole game here as
+ * one self-contained record (names included) that later changes to the room can't alter.
+ */
+export const savedGames = pgTable(
+  'saved_games',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    roomId: uuid('room_id')
+      .notNull()
+      .references(() => rooms.id, { onDelete: 'cascade' }),
+    record: jsonb().$type<import('../src/lib/game-record').GameRecord>().notNull(),
+    savedAt: timestamp('saved_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('saved_games_room_idx').on(t.roomId)],
+)

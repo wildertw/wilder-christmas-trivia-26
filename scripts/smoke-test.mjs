@@ -6,6 +6,8 @@
  *   node scripts/smoke-test.mjs http://localhost:8889
  *   node scripts/smoke-test.mjs https://<deploy-preview-url>
  */
+import { isDeepStrictEqual } from 'node:util'
+
 const BASE = (process.argv[2] || process.env.BASE_URL || 'http://localhost:8889').replace(/\/$/, '')
 let failures = 0
 const ok = (cond, msg) => {
@@ -57,6 +59,7 @@ async function main() {
     (await call('GET', `${R}/bank`, { host: 'wrong' })).status === 401,
     'bank rejects a wrong host token',
   )
+  ok((await call('GET', `${R}/games`)).status === 401, 'answers are hidden without the host token')
   ok((await call('GET', `${R}/host`)).status === 401, 'host state is hidden without the token')
   ok(
     (await call('POST', `${R}/host`, { body: { action: 'start' } })).status === 401,
@@ -402,6 +405,11 @@ async function main() {
 
   console.log('\nRound 2 (double-points final)')
   await call('POST', `${R}/host`, { host: hostToken, body: { action: 'advance' } })
+  const midGame = (await call('GET', `${R}/games`, { host: hostToken })).data
+  ok(
+    midGame.current?.rounds.map((r) => r.number).join() === '1',
+    'answers leave out the round still being played',
+  )
   host = (await call('GET', `${R}/host`, { host: hostToken })).data
   ok(
     host.round.number === 2 && host.round.isFinal && host.round.multiplier === 2,
@@ -464,6 +472,43 @@ async function main() {
   ok(
     newTok.me?.id === p.Trey.playerId && newTok.me.profile === 'Trey',
     'new phone reconnects as Trey with the same profile',
+  )
+
+  console.log('\nSaved answers')
+  const before = (await call('GET', `${R}/games`, { host: hostToken })).data
+  const momR2 = before.current.rounds[1].answers.find((x) => x.name === 'Mom')
+  ok(
+    before.current.rounds.length === 2 &&
+      momR2.text === 'bluff t!' &&
+      momR2.vote.text === 'Bluff D' &&
+      momR2.fooled.slice().sort().join() === 'Aunt Sue,Dad' &&
+      momR2.points === 4,
+    'every answer, vote and point is listed per player',
+  )
+  ok(
+    before.current.players.every(
+      (pl) =>
+        pl.score ===
+        before.current.rounds
+          .flatMap((r) => r.answers)
+          .filter((x) => x.playerId === pl.id)
+          .reduce((sum, x) => sum + x.points, 0),
+    ),
+    'listed points add up to the final scores',
+  )
+  await Promise.all([1, 2].map(() => hostDo(R, hostToken, { action: 'playAgain' })))
+  const after = (await call('GET', `${R}/games`, { host: hostToken })).data
+  ok(
+    after.current === null &&
+      after.saved.length === 1 &&
+      isDeepStrictEqual(after.saved[0].record, before.current) &&
+      after.saved[0].record.players.find((x) => x.name === 'Trey').score === 7,
+    'Play again saves the finished game once, unchanged',
+  )
+  st = (await call('GET', `${R}/state`)).data
+  ok(
+    st.room.status === 'lobby' && st.players.every((x) => x.score === 0),
+    'the new game starts from zero',
   )
 
   console.log('\nTimer expiry + concurrency')

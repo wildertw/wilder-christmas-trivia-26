@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../../db/index.js'
 import {
@@ -7,6 +7,7 @@ import {
   players,
   rooms,
   rounds,
+  savedGames,
   scoreEvents,
   submissions,
   votes,
@@ -31,6 +32,7 @@ import {
   type Phase,
   type ProfileKey,
 } from '@/lib/game-logic'
+import { buildGameRecord, type GameRecord, type GameRecords } from '@/lib/game-record'
 import type { BankQuestion, GameState, HostState, PublicRound, RoundAward } from '@/lib/types'
 import { DEMO_BLUFFS, MOVIE_BLUFFS, matchesMovie, POSTERS, SEED_QUESTIONS } from './seed'
 import {
@@ -988,6 +990,9 @@ export async function hostAction(code: string, token: string | null, body: unkno
         return { ok: true }
       }
       case 'playAgain': {
+        // Clearing the rounds deletes every answer, vote and point, so keep a copy first.
+        const record = await readGameRecord(q, room)
+        if (record) await q.insert(savedGames).values({ roomId: room.id, record })
         await q.delete(rounds).where(eq(rounds.roomId, room.id))
         await q.update(players).set({ score: 0 }).where(eq(players.roomId, room.id))
         await touchRoom(q, room, {
@@ -1263,6 +1268,60 @@ export async function getHostState(code: string, token: string | null): Promise<
       bankCount: bank.length,
       unverifiedCount: bank.filter((b) => !b.verified).length,
     },
+  }
+}
+
+// ---------- game records (host only) ----------
+
+/** Everything played so far in the room's current game, or null before the first round. */
+async function readGameRecord(q: Q, room: Room): Promise<GameRecord | null> {
+  const roundRows = await q.select().from(rounds).where(eq(rounds.roomId, room.id))
+  if (!roundRows.length) return null
+  const ids = roundRows.map((r) => r.id)
+  // One query at a time: inside a transaction they all share a single connection.
+  const playerRows = await q
+    .select()
+    .from(players)
+    .where(eq(players.roomId, room.id))
+    .orderBy(asc(players.joinedAt))
+  const subRows = await q.select().from(submissions).where(inArray(submissions.roundId, ids))
+  const optionRows = await q
+    .select()
+    .from(ballotOptions)
+    .where(inArray(ballotOptions.roundId, ids))
+    .orderBy(asc(ballotOptions.position))
+  const voteRows = await q
+    .select()
+    .from(votes)
+    .where(inArray(votes.roundId, ids))
+    .orderBy(asc(votes.createdAt))
+  const scoreRows = await q.select().from(scoreEvents).where(eq(scoreEvents.roomId, room.id))
+  return buildGameRecord({
+    players: playerRows,
+    rounds: roundRows,
+    submissions: subRows,
+    options: optionRows,
+    votes: voteRows,
+    scores: scoreRows,
+  })
+}
+
+/** This game and the saved ones. A round still being played stays out until it is revealed. */
+export async function listGameRecords(code: string, token: string | null): Promise<GameRecords> {
+  const room = await findRoom(db, code)
+  requireHost(room, token)
+  const current = await readGameRecord(db, room)
+  if (current && room.status !== 'finished') {
+    current.rounds = current.rounds.filter((r) => r.revealed)
+  }
+  const saved = await db
+    .select({ id: savedGames.id, savedAt: savedGames.savedAt, record: savedGames.record })
+    .from(savedGames)
+    .where(eq(savedGames.roomId, room.id))
+    .orderBy(desc(savedGames.savedAt))
+  return {
+    current: current?.rounds.length ? current : null,
+    saved: saved.map((g) => ({ ...g, savedAt: g.savedAt.toISOString() })),
   }
 }
 

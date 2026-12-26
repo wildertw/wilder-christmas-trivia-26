@@ -74,6 +74,14 @@ and its basic storyline. An answer only matches automatically when both match (a
 the year is optional). The host can approve close paraphrases during review. The original poster appears
 at the reveal.
 
+### Saved answers
+
+The host's **Answers** tab lists every revealed round: the real answer, what each player wrote, who they
+voted for, who they fooled and their points. **Download spreadsheet** saves it as a CSV file for Google
+Sheets, Numbers or Excel. **Play again** stores the finished game first, and it stays in the same tab
+under its date. Removing a player deletes their answers from the current game (a bluff that reached the
+ballot stays, under "Former player"), so download first if you want to keep them.
+
 ### Demo mode
 
 Tick **Demo mode** when creating a room to add three robot "Demo Elf" players that answer and vote on
