@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { names } from './faces'
+import { names as everyone } from './faces'
 import { featureNames, specialties } from './moves'
-import { location, partner, sizes, introLength } from './stage'
+import { location, names, partner, sizes, introLength } from './stage'
 import { reactions } from './reactions'
-import { PROFILES } from '@/lib/game-logic'
+import { FAMILIES } from '@/lib/game-logic'
 import type { PublicRound } from '@/lib/types'
 
 describe('Wilder family show', () => {
   it('keeps the game profile order and treats the dog as a separate guest', () => {
-    expect(names).toEqual([...PROFILES, 'AutumnDog'])
-    expect(names.every((name) => !!specialties[name])).toBe(true)
+    expect(names).toEqual([...FAMILIES[0].members, 'AutumnDog'])
+    expect(everyone).toEqual([...names, ...FAMILIES[1].members])
+    expect(everyone.every((name) => !!specialties[name])).toBe(true)
     expect(featureNames).toHaveLength(5)
     expect(introLength).toBeGreaterThanOrEqual(6)
     expect(introLength).toBeLessThanOrEqual(8)

@@ -148,6 +148,13 @@ async function main() {
     'claimed Ashley cannot be claimed again',
   )
   await hostDo(R, hostToken, { action: 'removePlayer', playerId: ash.playerId })
+  const steve = (await call('POST', `${R}/join`, { body: { profile: 'Steve' } })).data
+  ok(steve?.profile === 'Steve', 'a Fletcher can be claimed too')
+  ok(
+    (await call('POST', `${R}/join`, { body: { name: 'steve' } })).status === 409,
+    'guest cannot impersonate a Fletcher either',
+  )
+  await hostDo(R, hostToken, { action: 'removePlayer', playerId: steve.playerId })
   ok(
     (await call('GET', `${R}/state`, { player: ash.playerToken })).data.tokenRejected === true,
     'removed player’s token is rejected',

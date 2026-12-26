@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { caught, SNOW, WALL } from './gags'
-import { duration, stageOrder } from './program'
+import { caught, SNOW, straggles, WALL } from './gags'
+import { companies, duration, everyone } from './program'
 
 const over = (from: number, to: number) =>
   Array.from({ length: Math.round((to - from) * 60) + 1 }, (_, i) => from + i / 60)
@@ -35,19 +35,21 @@ describe('the glass wall', () => {
 })
 
 describe('the freeze', () => {
-  it('stops everyone but Parker, who stops last', () => {
-    for (const who of stageOrder) {
+  it('stops everyone but one straggler per family, who stops last', () => {
+    for (const cast of Object.values(companies))
+      expect(cast.filter((who) => straggles(who))).toHaveLength(1)
+    for (const who of everyone) {
       const moving = caught(who, 2).cue.t !== caught(who, 1).cue.t
-      expect(moving).toBe(who === 'Parker')
+      expect(moving).toBe(straggles(who))
       expect(caught(who, 3).cue.t).toBe(caught(who, 3.3).cue.t)
     }
   })
   it('starts and ends from rest, without a jump on the way', () => {
-    for (const who of stageOrder) {
+    for (const who of everyone) {
       expect(caught(who, 0).cue.t).toBe(0)
       for (const t of over(0, duration('freeze')))
         expect(Math.abs(caught(who, t + 1 / 60).cue.t - caught(who, t).cue.t)).toBeLessThan(0.15)
-      if (who !== 'Parker') expect(caught(who, duration('freeze')).cue.t).toBe(0)
+      if (!straggles(who)) expect(caught(who, duration('freeze')).cue.t).toBe(0)
     }
   })
 })

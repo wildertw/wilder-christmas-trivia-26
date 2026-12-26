@@ -1,8 +1,10 @@
 import { makeStage } from './camera'
-import { names, type Name } from './faces'
+import { names as everyone, type Name } from './faces'
 import { pose, type Cue, envelope, smooth, type Move } from './moves'
 
 const { sin, PI } = Math
+/** This preview is the Wilders' own: ten places, in this order. */
+export const names = everyone.slice(0, 10)
 export type Action = Move | 'intro' | 'duet' | 'snow' | 'photo' | 'dog' | 'peek'
 export type Take = {
   responses?: import('./reactions').Reactions

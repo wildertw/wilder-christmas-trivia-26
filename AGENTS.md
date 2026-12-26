@@ -65,18 +65,20 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
 - Local `netlify dev` uses PGlite, which has a single shared connection. Truly concurrent transactions can
   interfere there (one request's rollback can undo another's write). Production Postgres doesn't do this,
   so check concurrency behaviour against a deployed URL.
-- **Family profiles**: `PROFILES` in `src/lib/game-logic.ts` (row-major order of the 3×3 sprite
-  `public/wilder-avatars.avif`). `players.profile_key` is NULL for guests/bots and unique per room. Join
+- **Family profiles**: `FAMILIES` in `src/lib/game-logic.ts` lists the Wilders and the Fletchers, each with its
+  members in the row-major order of that family's portrait sheets; `PROFILES` is everyone. The picker and the
+  "Starring" lists group by family. To add someone: `FAMILIES`, a tile in every sheet, `/show/<Name>.webp` +
+  `-full.webp`, `faces.ts`, `models.ts`, `moves.ts`, `gags.ts` (`POSES`) and `program.ts`; the types catch the rest. `players.profile_key` is NULL for guests/bots and unique per room. Join
   accepts `{ profile }` or `{ name }`; guests can't type a profile name. Render with
-  `components/game/Avatar.tsx` (background-size 300%, positions 0/50/100%). Author/voter tags exist only in
+  `components/game/Avatar.tsx` (`profileTile` gives the background size and position). Author/voter tags exist only in
   `reveal`. Avatars rotate through the portrait sets in `AVATAR_THEMES`
-  (`components/game/avatar-themes.ts`): the original sprite plus 10 themed 3×3 WebP sprites in
-  `public/avatars/` (same `PROFILES` order, 192 px tiles). The theme comes from the wall clock (6 s each),
-  so every screen matches; a set only shows once loaded, and reduced-motion users keep the original.
+  (`components/game/avatar-themes.ts`): the original plus 10 movie styles, each with one sheet per family
+  (Wilders 3×3 in `public/avatars/`, Fletchers 3×1 in `public/avatars/fletcher/`; 192 px tiles). The theme comes from the wall clock (6 s each),
+  so every screen matches; a set only shows once every family's sheet has loaded, and reduced-motion users keep the original.
   `Avatar` also takes `theme` (pin one set) and `themeOffset` (shift ahead, still rotating; an unloaded
-  set falls back to the original). `components/game/FamilyGallery.tsx` uses them: `FamilyCast` (home
-  page, guest lobby; everyone in a different set) and `ThemeGallery` (a player's lobby; one person in
-  every set, labeled from `AVATAR_THEME_NAMES`).
+  set falls back to the original). `components/game/FamilyGallery.tsx` uses them: `FamilyCast` (one
+  family; home page, guest lobby; everyone in a different set) and `ThemeGallery` (a player's lobby; one person in
+  every set, labeled with each set's `name`).
   The host token is separate from any player seat.
 - **Family animations** (`src/components/game/show/`, art in `public/show/`): `PageCast` draws the family
   with three.js, loaded on demand (`choreography.ts`), and shows still artwork for reduced motion, no WebGL
@@ -95,6 +97,11 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   no route mounts them.
   A visible cast never stops drawing: when its scene ends it idles, and after `pack` the people who left stay
   gone while the rest idle. `pacing.ts` picks which refreshes to draw (60 a second in scenes, 30 idle).
+- **Two families on stage** (`companies` in `program.ts`): a `rotate` company with no `cast` shows one family at a
+  time (`TURN` says how long) and switches between scenes; someone joining brings their own family on. Results and
+  champion casts pass `cast={resultsCast(players)}`: every family with a player, so whoever scored is on stage. A gag
+  in `acts` has one list of players per family that can play it. `formation` places any number of people (tests pin
+  the ten Wilders to their old places). `CharacterIntro` and its videos are the Wilders only.
 - **Staged reveal beats**: `REVEAL_BEATS` in `src/lib/reveal-show.ts` times what happens inside a card (picked by,
   then the BLUFF! stamp or the truth card's flip, then who wrote or spotted it). `RevealShow.tsx` passes them to
   the `.beat` classes in `src/styles.css` through `beatAt`; the resting styles are the last frame, so reduced

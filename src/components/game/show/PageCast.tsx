@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Pause, Play } from 'lucide-react'
+import type { FamilyKey } from '@/lib/game-logic'
 import type { Name } from './faces'
 import {
-  stageOrder,
+  companies,
+  companyOf,
+  everyone,
+  TURN,
   duet,
   duration,
   roster,
@@ -25,6 +29,8 @@ type Props = {
   who?: Name
   story?: Story
   size?: Size
+  /** Who is in the company. By default the families take turns if it rotates, or it's the Wilders. */
+  cast?: Name[]
   className?: string
   /** Keep performing: shuffle through every scene this cast can play. */
   rotate?: boolean
@@ -43,6 +49,8 @@ type Props = {
 }
 const art = (id: Name) => '/show/' + id + '-full.webp'
 type Commands = {
+  /** End a big scene now, before the cast changes. */
+  cut: () => void
   start: (who: Name, story: Story, tapped?: boolean) => void
   pause: (paused: boolean) => void
 }
@@ -50,6 +58,7 @@ export function PageCast({
   who = 'Trey',
   story = 'welcome',
   size = 'solo',
+  cast: troupe,
   className = '',
   rotate = false,
   loop = false,
@@ -64,13 +73,21 @@ export function PageCast({
     controls = useRef<Commands | null>(null)
   const [paused, setPaused] = useState(false)
   const company = size === 'company'
-  const primary = company ? stageOrder : size === 'pair' ? roster(story, who) : [who]
+  const takesTurns = company && rotate && !troupe
+  const [family, setFamily] = useState<FamilyKey>('wilder')
+  const primary = company
+    ? (troupe ?? companies[family])
+    : size === 'pair'
+      ? roster(story, who)
+      : [who]
   const ids = Array.from(
     new Set([...primary, ...(rotate && !company ? roster(duet(who), who) : [])]),
   )
   const responseKey = JSON.stringify(responses)
   const key = ids.join('|')
   const taps = useRef<Partial<Record<Name, () => Scene>>>({})
+  // One deck per cast, kept between turns, so nothing repeats until all of it has played.
+  const decks = useRef<Record<string, () => Scene>>({})
   const previous = useRef(greeting)
   const pending = useRef<Name | null>(null)
   useEffect(() => {
@@ -102,7 +119,10 @@ export function PageCast({
     const due = createPacer()
     const lengthOf = (s: Shot) =>
       duration(Object.values(s.responses ?? {}).includes('pack') ? 'pack' : s.story)
-    const deal = playlist(() => (company ? companyScenes() : scenesFor(who, cast)))
+    const deal = (decks.current[key] ??= playlist(() =>
+      company ? companyScenes(cast) : scenesFor(who, cast),
+    ))
+    const handOver = () => setFamily(family === 'wilder' ? 'fletcher' : 'wilder')
     // Someone typing, tapping or scrolling needs to see the page: hold the big scenes back.
     let usedAt = performance.now()
     const inUse = () =>
@@ -134,6 +154,7 @@ export function PageCast({
     function next() {
       if (loop) return run(who, story)
       if (!rotate) return
+      if (takesTurns && clock >= TURN[family]) return handOver()
       const scene = deal()
       run(scene.who, scene.story)
     }
@@ -227,7 +248,9 @@ export function PageCast({
         if (pending.current) {
           run(pending.current, 'welcome')
           pending.current = null
-        } else run(who, story, responseKey ? JSON.parse(responseKey) : undefined)
+        } else if (cast.includes(who))
+          run(who, story, responseKey ? JSON.parse(responseKey) : undefined)
+        else run(cast[0], 'wave')
         poster.hidden = true
         el.dataset.renderer = 'live'
         if (toggler) toggler.hidden = false
@@ -241,7 +264,12 @@ export function PageCast({
       if (motion.matches) showPoster()
       else void mount()
     }
+    // Still artwork (reduced motion, no WebGL) changes over on a plain timer.
+    const stills = takesTurns
+      ? setInterval(() => el.dataset.renderer !== 'live' && handOver(), TURN[family] * 1000)
+      : undefined
     controls.current = {
+      cut,
       start(name, act, tapped) {
         last = 0
         hold = false
@@ -273,6 +301,7 @@ export function PageCast({
       live = false
       controls.current = null
       cancelAnimationFrame(raf)
+      clearInterval(stills)
       observer.disconnect()
       resize.disconnect()
       document.removeEventListener('visibilitychange', resume)
@@ -281,20 +310,39 @@ export function PageCast({
       canvas.removeEventListener('webglcontextlost', showPoster)
       showPoster()
     }
-  }, [key, who, story, rotate, loop, spotlight, company, responseKey, celebrateAfter])
+  }, [
+    key,
+    who,
+    story,
+    rotate,
+    loop,
+    spotlight,
+    company,
+    takesTurns,
+    family,
+    responseKey,
+    celebrateAfter,
+  ])
   useEffect(() => {
     if (greeting && previous.current !== undefined) {
-      const newcomer = stageOrder.find(
+      const newcomer = everyone.find(
         (name) =>
           greeting.split('|').includes(name) && !previous.current?.split('|').includes(name),
       )
       if (newcomer && !paused) {
-        if (ref.current?.dataset.renderer === 'live') controls.current?.start(newcomer, 'welcome')
+        const theirs = companyOf(newcomer)
+        if (takesTurns && theirs !== family) {
+          // Their family comes on to welcome them.
+          pending.current = newcomer
+          controls.current?.cut()
+          setFamily(theirs)
+        } else if (ref.current?.dataset.renderer === 'live')
+          controls.current?.start(newcomer, 'welcome')
         else pending.current = newcomer
       }
     }
     previous.current = greeting
-  }, [greeting, paused])
+  }, [greeting, paused, takesTurns, family])
   function trigger(id: Name) {
     // Taps deal from the character's own shuffled scenes. On results screens, leave out the
     // reactions, so a tap can't make it look like someone won or lost.
@@ -308,9 +356,18 @@ export function PageCast({
     <div
       className={'cast-window ' + className}
       data-size={size}
+      data-few={company && primary.length < 6}
+      style={{ '--cast': primary.length } as CSSProperties}
       ref={ref}
       role="group"
-      aria-label={label ?? 'Wilder family'}
+      aria-label={
+        label ??
+        (primary === everyone
+          ? 'The Wilder and Fletcher families'
+          : companyOf(primary[0]) === 'fletcher'
+            ? 'Fletcher family'
+            : 'Wilder family')
+      }
     >
       <div className="cast-poster" aria-hidden>
         {primary.map((name) => (

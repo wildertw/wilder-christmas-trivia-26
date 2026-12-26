@@ -97,6 +97,21 @@ describe('finaleSpots', () => {
     )
     expect(all.map((s) => s.x)).toEqual(homes)
   })
+  it('keeps a small family on the stage, with room around the champion', () => {
+    for (const step of [0.12, 0.34]) {
+      const three = [0.5 - step, 0.5, 0.5 + step]
+      for (const roles of [
+        ['pack', 'wave', 'victory'],
+        ['victory', 'victory', 'pack'],
+      ] as Role[][])
+        for (const t of times)
+          finaleSpots(three, roles, t, 0.13, false, step).forEach((s, i) => {
+            if (roles[i] === 'pack') return
+            expect(s.x).toBeGreaterThanOrEqual(0.13 - 1e-9)
+            expect(s.x).toBeLessThanOrEqual(0.87 + 1e-9)
+          })
+    }
+  })
   it('leaves two rows where they are', () => {
     const rows = homes.map((_, i) => ((i % 5) + 0.5) / 5)
     finaleSpots(rows, cast({ 7: 'victory' }), 2, edge, true).forEach((s, i) =>

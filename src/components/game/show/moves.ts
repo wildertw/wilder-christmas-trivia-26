@@ -27,6 +27,19 @@ export const specialties: Record<Name, string> = {
   Autumn: 'Family selfie',
   Parker: 'Shake the screen',
   AutumnDog: 'Present thief',
+  Heather: 'Jingle all the way',
+  Christian: 'Guess the present',
+  Steve: 'Ornament juggler',
+}
+/** Hold a present in front of the chest with both hands, `dx`/`dy` away from its resting place. */
+export function cradle(m: Model, dx: number, dy: number, power: number) {
+  m.accessory.visible = power > 0.25
+  m.accessory.position.set(dx, 42 + dy, 47)
+  m.accessory.rotation.set(0, 0, -dx * 0.02)
+  m.arms.forEach((arm, i) => {
+    const side = i ? 1 : -1
+    reachArm(arm, 22 + side * dx - Math.abs(arm.upper.position.x), dy - 13, 42, power)
+  })
 }
 export const featureNames = ['signature', 'victory', 'bluff', 'oops', 'waiting'] as const
 export type Move =
@@ -215,6 +228,28 @@ export function pose(m: Model, clock: number, phase: number, cue?: Cue, walk = 0
         walk = power
         hop = abs(kick) * 12 * power
         break
+      case 'Heather':
+        prop = power > 0.2
+        tilt += 0.13 * power * kick
+        roll -= 0.12 * power * kick
+        turn += 0.2 * power * cos(beat * 0.5)
+        hop = 6 * power * abs(kick)
+        break
+      case 'Christian':
+        // Shake it, listen, and get very excited about the answer.
+        prop = power > 0.25
+        roll += 0.24 * envelope(t, 0.3, 2.5)
+        nod += 0.12 * envelope(t, 0.3, 2.5)
+        hop = 26 * (peak(t, 2.95, 0.27) + 0.7 * peak(t, 3.55, 0.25))
+        down = 9 * peak(t, 2.62, 0.16)
+        break
+      case 'Steve':
+        prop = power > 0.25
+        nod -= 0.05 * power
+        look += 0.13 * power * sin(beat * 1.6)
+        tilt += 0.05 * power * sin(beat * 0.8)
+        down = 5 * power * abs(kick)
+        break
     }
   }
   m.watch.visible = move === 'waiting' && power > 0.1
@@ -296,7 +331,25 @@ export function pose(m: Model, clock: number, phase: number, cue?: Cue, walk = 0
       if (prop && !i && (name === 'Ashley' || name === 'Autumn'))
         hold(arm, accessory, 2, 10, 12, 0.13)
       if (move === 'nudge' && i) reachArm(arm, -8, -8, 34, power)
+      if (move !== 'signature') return
+      if (name === 'Heather') {
+        const ring = sin(t * 19)
+        if (i) reachArm(arm, 27 + 5 * ring, 15 + 4 * cos(beat), 34, power)
+        else reachArm(arm, 27, 6 + 11 * kick, 32, power)
+        if (i) hold(arm, accessory, 0, 0, 9, -0.22 - 0.24 * ring)
+      } else if (name === 'Steve') {
+        // Each hand dips to catch and lifts to throw, half a turn apart.
+        reachArm(arm, -13, -14 + 7 * sin(t * 7.5 + (i ? Math.PI : 0)), 44, power)
+      }
     })
+    if (move === 'signature' && name === 'Christian') {
+      const shaking = envelope(t, 0.35, 2.45, 0.25)
+      const won = envelope(t, 2.6, 4.3, 0.25)
+      cradle(m, shaking * 7 * sin(t * 27), shaking * 7 + won * 10, power)
+    } else if (move === 'signature' && name === 'Steve') {
+      accessory.position.set(0, 71, 54)
+      accessory.rotation.set(0, 0, -t * 5)
+    }
   }
   legs.forEach(({ hip, knee, foot }, i) => {
     const sign = i % 2 ? 1 : -1

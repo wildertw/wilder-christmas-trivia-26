@@ -277,32 +277,45 @@ export function podium<T extends { place: number }>(ranked: T[]): T[] {
 }
 
 /**
- * Named family profiles. Order matches the 3×3 sprite in /wilder-avatars.avif (row-major).
- * A profile can be claimed by at most one player per room (enforced server-side).
+ * The families, each in the order of its portrait sheet (row-major, see `sheet`). A profile can be
+ * claimed by at most one player per room (enforced server-side), and names are unique across families.
  */
-export const PROFILES = [
-  'Ashley',
-  'Trey',
-  'Harriett',
-  'Richard',
-  'Jamie',
-  'Jimmy',
-  'Ben',
-  'Autumn',
-  'Parker',
+export const FAMILIES = [
+  {
+    key: 'wilder',
+    title: 'The Wilders',
+    sheet: { cols: 3, rows: 3 },
+    members: ['Ashley', 'Trey', 'Harriett', 'Richard', 'Jamie', 'Jimmy', 'Ben', 'Autumn', 'Parker'],
+  },
+  {
+    key: 'fletcher',
+    title: 'The Fletchers',
+    sheet: { cols: 3, rows: 1 },
+    members: ['Heather', 'Christian', 'Steve'],
+  },
 ] as const
-export type ProfileKey = (typeof PROFILES)[number]
+export type FamilyKey = (typeof FAMILIES)[number]['key']
+export type ProfileKey = (typeof FAMILIES)[number]['members'][number]
+
+/** Everyone who can be claimed, family by family. */
+export const PROFILES = [...FAMILIES[0].members, ...FAMILIES[1].members] as const
+
+export function familyOf(profile: ProfileKey) {
+  return FAMILIES.find((f) => (f.members as readonly ProfileKey[]).includes(profile))!
+}
 
 export function isProfileKey(v: unknown): v is ProfileKey {
   return typeof v === 'string' && (PROFILES as readonly string[]).includes(v)
 }
 
-/** CSS background-position for a profile's tile (background-size: 300%). */
-export function profileSpritePosition(profile: ProfileKey): string {
-  const i = PROFILES.indexOf(profile)
-  const col = i % 3
-  const row = Math.floor(i / 3)
-  return `${col * 50}% ${row * 50}%`
+/** CSS background-size and position that show a profile's tile of its family's sheet. */
+export function profileTile(profile: ProfileKey): { size: string; position: string } {
+  const { members, sheet } = familyOf(profile)
+  const i = (members as readonly ProfileKey[]).indexOf(profile)
+  const at = (n: number, count: number) => (count > 1 ? (n / (count - 1)) * 100 : 0)
+  const x = at(i % sheet.cols, sheet.cols)
+  const y = at(Math.floor(i / sheet.cols), sheet.rows)
+  return { size: `${sheet.cols * 100}% ${sheet.rows * 100}%`, position: `${x}% ${y}%` }
 }
 
 /** True if a free-typed guest name would impersonate a family profile. */

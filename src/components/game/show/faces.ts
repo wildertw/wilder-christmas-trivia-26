@@ -13,13 +13,17 @@ export const names = [
   'Autumn',
   'Parker',
   'AutumnDog',
+  'Heather',
+  'Christian',
+  'Steve',
 ] as const
 export type Name = (typeof names)[number]
 type Face = {
   eyes: [number, number, number, number]
   nose: [number, number]
   chin: number
-  path: string
+  /** Outline to cut the head out with. Leave it out when the picture is already cut out. */
+  path?: string
 }
 const mapping: Record<Name, Face> = {
   Ashley: {
@@ -82,6 +86,9 @@ const mapping: Record<Name, Face> = {
     chin: 262,
     path: 'M105 126 Q85 118 69 66 Q13 108 24 65 Q58 2 119 24 Q151 34 159 68 Q183 52 221 59 Q259 -8 317 30 Q353 61 311 52 L278 92 Q298 150 295 167 Q322 219 239 249 Q192 276 135 233 Q91 206 105 126Z',
   },
+  Heather: { eyes: [149, 143, 224, 142], nose: [191, 178], chin: 264 },
+  Christian: { eyes: [150, 160, 230, 160], nose: [189, 198], chin: 283 },
+  Steve: { eyes: [151, 142, 225, 141], nose: [190, 170], chin: 301 },
 }
 
 export function portrait(name: Name, photo: HTMLImageElement) {
@@ -92,7 +99,7 @@ export function portrait(name: Name, photo: HTMLImageElement) {
   canvas.width = canvas.height = photo.naturalWidth
   const c = canvas.getContext('2d')!
   c.scale(canvas.width / 380, canvas.height / 380)
-  c.clip(new Path2D(f.path))
+  if (f.path) c.clip(new Path2D(f.path))
   c.drawImage(photo, 0, 0, 380, 380)
   const tex = new CanvasTexture(canvas)
   tex.colorSpace = SRGBColorSpace

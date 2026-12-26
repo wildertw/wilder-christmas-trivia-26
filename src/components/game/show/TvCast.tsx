@@ -3,13 +3,22 @@ import { rankPlayers } from '@/lib/game-logic'
 import { championNamedAt } from './finale'
 import { reactions } from './reactions'
 import { PageCast } from './PageCast'
-import { stageOrder } from './program'
+import { resultsCast } from './program'
 
 // Shared screens show the cast only once the truth has been revealed.
-export function ScoreCast({ round }: { round: PublicRound }) {
+export function ScoreCast({ round, players }: { round: PublicRound; players: PublicPlayer[] }) {
   const result = reactions(round)
-  const who = stageOrder.find((n) => result[n]) ?? 'Ashley'
-  return <PageCast who={who} size="company" story="wave" className="standings" responses={result} />
+  const cast = resultsCast(players)
+  return (
+    <PageCast
+      who={cast.find((n) => result[n]) ?? cast[0]}
+      size="company"
+      cast={cast}
+      story="wave"
+      className="standings"
+      responses={result}
+    />
+  )
 }
 /** The cast idles while the podium builds up, and celebrates when the champion's name lands. */
 export function FinalCast({ players }: { players: PublicPlayer[] }) {
@@ -24,10 +33,12 @@ export function FinalCast({ players }: { players: PublicPlayer[] }) {
           ? 'pack'
           : 'wave'
   }
+  const cast = resultsCast(players)
   return (
     <PageCast
-      who="Trey"
+      who={cast[0]}
       size="company"
+      cast={cast}
       story="wave"
       className="standings"
       responses={responses}

@@ -167,7 +167,7 @@ function TvPage() {
                   <>
                     <div className="tv-results-cast">
                       <Suspense fallback={null}>
-                        <ScoreCast key={round.number} round={round} />
+                        <ScoreCast key={round.number} round={round} players={state.players} />
                       </Suspense>
                     </div>
                     <RevealBoard round={round} large />

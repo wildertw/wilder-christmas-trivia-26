@@ -47,8 +47,12 @@ export const WALL = {
   },
 }
 
+/** In each family, the last one to notice that the music has stopped. */
+type Straggler = 'Parker' | 'Christian'
+export const straggles = (who: Name): who is Straggler => who === 'Parker' || who === 'Christian'
+
 /** What everyone was up to when the music stopped, and how far into it they were. */
-const POSES: Record<Exclude<Name, 'Parker'>, [Move, number]> = {
+const POSES: Record<Exclude<Name, Straggler>, [Move, number]> = {
   Ashley: ['signature', 2.4],
   Trey: ['signature', 1.3],
   Harriett: ['signature', 1.68], // in mid-air
@@ -58,12 +62,14 @@ const POSES: Record<Exclude<Name, 'Parker'>, [Move, number]> = {
   Ben: ['signature', 1.05],
   Autumn: ['signature', 1.6],
   AutumnDog: ['signature', 1.28],
+  Heather: ['signature', 1.5],
+  Steve: ['signature', 1.4],
 }
 const STOP = 0.6
 const GO = 3.45
-/** Everybody freezes but Parker, who parties on, notices, and freezes just as they relax. */
+/** Everybody freezes but the straggler, who parties on, notices, and freezes just as they relax. */
 export function caught(who: Name, t: number): { cue: Cue; still: boolean } {
-  if (who === 'Parker') {
+  if (straggles(who)) {
     const at = Math.min(t, 2.45)
     // The move lets go when its time is nearly up.
     return {

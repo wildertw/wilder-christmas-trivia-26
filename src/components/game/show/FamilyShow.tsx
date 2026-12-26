@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { names, type Name } from './faces'
+import type { Name } from './faces'
 import { specialties } from './moves'
 import { Marquee } from './Marquee'
-import { durationOf, location, sizes, type Action, type Take, partner, buildStage } from './stage'
+import {
+  durationOf,
+  location,
+  names,
+  sizes,
+  type Action,
+  type Take,
+  partner,
+  buildStage,
+} from './stage'
 import './show.css'
 
 export type CastEvent = { responses?: import('./reactions').Reactions; who: Name; action: Action }

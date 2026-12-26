@@ -84,8 +84,12 @@
   height: 72%;
 }
 .cast-window[data-size='company'] .cast-poster img {
-  width: 10%;
+  width: calc(100% / max(10, var(--cast)));
   height: 100%;
+}
+/* A small family stands together in the middle. */
+.cast-window[data-size='company'][data-few='true'] .cast-poster img {
+  width: auto;
 }
 .cast-window[data-size='company'] .cast-poster .poster-Parker {
   height: 64%;
@@ -432,7 +436,7 @@
   .cast-window.home-cast .cast-poster {
     flex-wrap: wrap;
   }
-  .cast-window.home-cast .cast-poster img {
+  .cast-window.home-cast:not([data-few='true']) .cast-poster img {
     width: 20% !important;
     height: 50% !important;
   }

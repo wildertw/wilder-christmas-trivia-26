@@ -1,10 +1,12 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
+  FAMILIES,
   PROFILES,
+  familyOf,
   isProfileKey,
   isReservedProfileName,
-  profileSpritePosition,
+  profileTile,
 } from '@/lib/game-logic'
 import type { PublicRound } from '@/lib/types'
 import { Avatar } from './Avatar'
@@ -12,8 +14,11 @@ import { Leaderboard } from './Leaderboard'
 import { RevealBoard } from './RevealBoard'
 
 describe('profiles', () => {
-  it('lists the nine family members in sprite order', () => {
-    expect(PROFILES).toEqual([
+  it('lists each family in the order of its portrait sheet', () => {
+    expect(FAMILIES[1].members).toEqual(['Heather', 'Christian', 'Steve'])
+    expect(PROFILES).toEqual([...FAMILIES[0].members, ...FAMILIES[1].members])
+    expect(new Set(PROFILES.map((p) => p.toLowerCase())).size).toBe(PROFILES.length)
+    expect(FAMILIES[0].members).toEqual([
       'Ashley',
       'Trey',
       'Harriett',
@@ -26,8 +31,8 @@ describe('profiles', () => {
     ])
   })
 
-  it('maps each profile to its 3×3 tile, row-major', () => {
-    expect(PROFILES.map(profileSpritePosition)).toEqual([
+  it('maps each profile to its tile, row-major', () => {
+    expect(FAMILIES[0].members.map((p) => profileTile(p).position)).toEqual([
       '0% 0%',
       '50% 0%',
       '100% 0%',
@@ -38,11 +43,18 @@ describe('profiles', () => {
       '50% 100%',
       '100% 100%',
     ])
+    expect(FAMILIES[1].members.map(profileTile)).toEqual([
+      { size: '300% 100%', position: '0% 0%' },
+      { size: '300% 100%', position: '50% 0%' },
+      { size: '300% 100%', position: '100% 0%' },
+    ])
+    expect(familyOf('Steve').title).toBe('The Fletchers')
   })
 
   it('reserves profile names case-insensitively and validates keys', () => {
     expect(isReservedProfileName(' trey ')).toBe(true)
     expect(isReservedProfileName('Trey W')).toBe(false)
+    expect(isReservedProfileName('STEVE')).toBe(true)
     expect(isProfileKey('Parker')).toBe(true)
     expect(isProfileKey('parker')).toBe(false)
   })

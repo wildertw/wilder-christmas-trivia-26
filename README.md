@@ -1,6 +1,6 @@
 # Wilderdash 2026
 
-A retro, red-green-and-gold Christmas game show for the Wilder family. The host runs the game from a
+A retro, red-green-and-gold Christmas game show for the Wilder and Fletcher families. The host runs the game from a
 laptop, a separate TV display shows the action, and everyone plays from their phones. Players don't need
 accounts.
 
@@ -16,12 +16,14 @@ all the bluffs.
    **host recovery link** (Room & links tab) somewhere private.
 2. **TV:** choose **Open TV display** and put that window on the TV. It shows the QR code and the room
    code.
-3. **Players:** scan the QR code (or go to the site and type the code), then tap their family portrait.
+3. **Players:** scan the QR code (or go to the site and type the code), then tap their portrait under
+   **The Wilders** or **The Fletchers**.
    Anyone else joins as a guest by typing a name. Family portraits cycle every few seconds through ten Christmas-movie
    styles, in step on every screen. Each phone
    remembers its player, so a locked screen or a reload reconnects them. On a new phone the host can
    make a **rejoin link** from the Players list.
-   While everyone waits, the animated family shuffles through all of its scenes on every screen: tap a character for a gag, use the
+   While everyone waits, the animated families take turns on every screen and shuffle through all of their
+   scenes: tap a character for a gag, use the
    corner button to pause them, or press **Play intro** on the TV for the opening. They step aside while a
    question is in play and come back to react to the results.
 4. The host starts the show. Each round goes **answer → host review → read answers → vote → reveal**.

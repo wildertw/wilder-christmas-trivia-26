@@ -1,13 +1,15 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { FAMILIES } from '@/lib/game-logic'
 import { AVATAR_ROTATE_MS, AVATAR_THEMES, themeIndexAt } from './avatar-themes'
 
 describe('avatar themes', () => {
   it('starts with the original sprite and ships every theme file', () => {
-    expect(AVATAR_THEMES[0]).toBe('/wilder-avatars.avif')
-    expect(new Set(AVATAR_THEMES).size).toBe(AVATAR_THEMES.length)
-    for (const sprite of AVATAR_THEMES) {
+    expect(AVATAR_THEMES[0].sheets.wilder).toBe('/wilder-avatars.avif')
+    const sheets = AVATAR_THEMES.flatMap((t) => Object.values(t.sheets))
+    expect(new Set(sheets).size).toBe(AVATAR_THEMES.length * FAMILIES.length)
+    for (const sprite of sheets) {
       expect(existsSync(join(process.cwd(), 'public', sprite)), sprite).toBe(true)
     }
   })

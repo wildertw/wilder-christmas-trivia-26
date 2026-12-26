@@ -571,7 +571,9 @@ function GameTab({
             {round.phase === 'reveal' && (
               <>
                 <RevealBoard round={round} />
-                {(!show || show.done) && <ScoreCast key={round.number} round={round} />}
+                {(!show || show.done) && (
+                  <ScoreCast key={round.number} round={round} players={state.players} />
+                )}
               </>
             )}
 

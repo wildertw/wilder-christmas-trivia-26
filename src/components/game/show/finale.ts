@@ -67,8 +67,8 @@ export type Spot = {
 
 /**
  * Where everyone stands `t` seconds into the celebration, as a share of the width. `homes` is the
- * usual row, `edge` how close to the side someone can stand. Two rows (`narrow`), or too many
- * champions for the middle, celebrate where they are.
+ * usual row, `edge` how close to the side someone can stand, `step` how far apart people stand. Two
+ * rows (`narrow`), or too many champions for the middle, celebrate where they are.
  */
 export function finaleSpots(
   homes: readonly number[],
@@ -76,11 +76,14 @@ export function finaleSpots(
   t: number,
   edge: number,
   narrow = false,
+  step = 0.1,
 ): Spot[] {
   const champions = roles.filter((r) => r === 'victory').length
   const leavers = roles.filter((r) => r === 'pack').length
   const centre = !narrow && champions <= 3
-  const gap = !centre ? 0 : champions ? 0.1 + 0.05 * (champions - 1) : 0.05
+  const gap = !centre
+    ? 0
+    : Math.min(0.5 - edge, champions ? step + (step / 2) * (champions - 1) : step / 2)
   const part = smooth(t / 0.7)
   // Once the last one is out of sight, whoever is left closes up around the champion.
   const regroup = leavers && centre ? smooth((t - LEAVES - 0.3 * (leavers - 1) - GONE) / 1.1) : 0
@@ -93,7 +96,7 @@ export function finaleSpots(
     if (roles[i] === 'victory') {
       const nth = seen.champion++
       if (!centre) return { ...still, x: home, scale: 1 + 0.15 * part, front: 1 }
-      const target = 0.5 + (nth - (champions - 1) / 2) * 0.1
+      const target = 0.5 + (nth - (champions - 1) / 2) * step
       return {
         ...still,
         x: home + (target - home) * part,
@@ -121,7 +124,7 @@ export function finaleSpots(
     }
     const side = homes.flatMap((h, k) => (stays(k) && h < 0.5 === home < 0.5 ? [k] : []))
     const nth = side.filter((k) => Math.abs(homes[k] - 0.5) < out).length
-    const close = 0.5 + exit * (gap + nth * Math.min(0.1, room / Math.max(1, side.length - 1)))
+    const close = 0.5 + exit * (gap + nth * Math.min(step, room / Math.max(1, side.length - 1)))
     return {
       ...still,
       x: x + (close - x) * regroup,

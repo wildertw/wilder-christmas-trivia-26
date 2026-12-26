@@ -10,7 +10,7 @@ import { FamilyCast } from '@/components/game/FamilyGallery'
 import { FamilyHeader, PageCast } from '@/components/game/show/PageCast'
 import { Bulbs } from '@/components/game/ShowTitle'
 import { api, tokens } from '@/lib/api'
-import { POINTS } from '@/lib/game-logic'
+import { FAMILIES, POINTS } from '@/lib/game-logic'
 
 export const Route = createFileRoute('/')({
   component: Home,
@@ -153,14 +153,22 @@ function Home() {
           id="cast-h"
           className="mb-5 text-center font-display text-sm uppercase tracking-[0.3em] text-secondary-foreground"
         >
-          Starring the Wilder family
+          Starring
         </h2>
         {/* Smaller on phones, so the join form stays near the top. */}
-        <FamilyCast
-          size="lg"
-          avatarClassName="md:size-24"
-          className="mx-auto grid max-w-sm grid-cols-3 justify-items-center sm:flex sm:max-w-none md:gap-x-5"
-        />
+        <div className="space-y-6">
+          {FAMILIES.map(({ key, title }) => (
+            <div key={key}>
+              <h3 className="mb-3 text-center font-display text-xl text-primary">{title}</h3>
+              <FamilyCast
+                family={key}
+                size="lg"
+                avatarClassName="md:size-24"
+                className="mx-auto grid max-w-sm grid-cols-3 justify-items-center sm:flex sm:max-w-none md:gap-x-5"
+              />
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="mt-10 card-panel p-6" aria-labelledby="rules-h">

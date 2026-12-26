@@ -32,6 +32,9 @@ const palette: Record<Name, string[]> = {
   Autumn: ['#8c173f', '#ffe2c8', '#382446', '#461c32'],
   Parker: ['#269884', '#fed451', '#02715b', '#864129'],
   AutumnDog: ['#ba6032', red, cream, red],
+  Heather: ['#14604f', '#f3d873', '#26365a', '#4a2a2c'],
+  Christian: ['#0c5a40', red, '#24345a', '#4b2b1e'],
+  Steve: ['#124f3c', '#cf2038', '#26324f', '#46281c'],
 }
 const { PI, sin, cos } = Math
 export function wool() {
@@ -148,6 +151,8 @@ function embroidery(p: Pieces, r: number, h: number, thread: string) {
     } else p.box(thread, x, h, z, 4.6, 4.6, 2.2, 0.785)
   }
 }
+/** Radius of Steve's ring of ornaments. */
+const JUGGLE = 25
 export function makeModel(
   name: Name,
   photo: HTMLImageElement,
@@ -155,7 +160,7 @@ export function makeModel(
   shade: CanvasTexture,
 ) {
   const [coat, scarf, trouser, shoe] = palette[name]
-  const female = ['Ashley', 'Harriett', 'Jamie', 'Autumn'].includes(name),
+  const female = ['Ashley', 'Harriett', 'Jamie', 'Autumn', 'Heather'].includes(name),
     baby = name === 'Parker',
     dog = name === 'AutumnDog'
   const base = new Group(),
@@ -166,7 +171,7 @@ export function makeModel(
   head.add(face.mesh)
   const p = new Pieces()
   const shadow = ground(base, shade, dog ? 166 : 161, dog ? 25 : 27)
-  const w = female ? 31 : baby ? 37 : name === 'Richard' ? 39 : 35
+  const w = female ? 31 : baby ? 37 : name === 'Richard' || name === 'Steve' ? 39 : 35
   const tail = joint(spin),
     accessory = joint(spin)
   if (!dog) {
@@ -460,6 +465,35 @@ export function makeModel(
     p.box(gold, 0, -9, 0, 7, 35, 36)
     p.box(gold, 0, -7, 0, 44, 6, 36)
     for (const s of [-1, 1]) p.ball(gold, 7 * s, 10, 0, 11, 6, 5, 0.58 * s)
+  } else if (name === 'Heather') {
+    // Sleigh bells on a stick.
+    arms[1].hand.add(accessory)
+    p.box('#5b2417', 0, 12, 0, 5, 50, 5)
+    p.ball(red, 0, 38, 0, 5, 5, 5)
+    for (const [y, r] of [
+      [8, 8],
+      [21, 7],
+      [32, 6],
+    ])
+      for (const s of [-1, 1]) {
+        p.ball(gold, s * (r + 1), y, 2, r, r, r)
+        p.box('#5b2417', s * (r + 1), y - r * 0.4, 2 + r * 0.9, r * 1.1, 1.6, 1.6)
+      }
+  } else if (name === 'Christian') {
+    // A present to shake, carried in both hands.
+    spin.add(accessory)
+    p.box('#fff1d4', 0, 0, 0, 36, 30, 28)
+    p.box(red, 0, 0, 0, 7, 31, 29)
+    p.box(red, 0, 0, 0, 37, 6, 29)
+    for (const s of [-1, 1]) p.ball(red, 7 * s, 18, 0, 10, 5, 5, 0.5 * s)
+  } else if (name === 'Steve') {
+    // Three ornaments on a ring: turning it juggles them.
+    spin.add(accessory)
+    ;[red, gold, '#2fa36b'].forEach((color, i) => {
+      const a = (i * 2 * PI) / 3
+      p.ball(color, JUGGLE * cos(a), JUGGLE * sin(a), 0, 9.5, 9.5, 9.5, 0, 16)
+      p.ball(cream, JUGGLE * cos(a) - 3, JUGGLE * sin(a) + 3, 7.5, 2, 2, 1.5)
+    })
   } else {
     arms[1].hand.add(accessory)
     accessory.position.set(0, -18, 0)

@@ -1,15 +1,14 @@
 import type { CSSProperties } from 'react'
-import { profileSpritePosition, type ProfileKey } from '@/lib/game-logic'
+import { familyOf, profileTile, type ProfileKey } from '@/lib/game-logic'
 import { cn } from '@/lib/utils'
 import { AVATAR_THEMES, useAvatarTheme } from './avatar-themes'
 
-export const AVATAR_SPRITE = AVATAR_THEMES[0]
-
-function tile(sprite: string, profile: ProfileKey): CSSProperties {
+function tile(theme: number, profile: ProfileKey): CSSProperties {
+  const { size, position } = profileTile(profile)
   return {
-    backgroundImage: `url(${sprite})`,
-    backgroundSize: '300% 300%',
-    backgroundPosition: profileSpritePosition(profile),
+    backgroundImage: `url(${AVATAR_THEMES[theme].sheets[familyOf(profile).key]})`,
+    backgroundSize: size,
+    backgroundPosition: position,
     backgroundRepeat: 'no-repeat',
   }
 }
@@ -23,7 +22,7 @@ const SIZES = {
 } as const
 
 /**
- * Circular player portrait. Family profiles use one tile of a 3×3 sprite and cycle through the
+ * Circular player portrait. Family profiles use one tile of their family's sheet and cycle through the
  * portrait sets in AVATAR_THEMES, all in step. `theme` pins one set (galleries); `themeOffset`
  * shifts this avatar that many sets ahead while it keeps rotating in step (a cast row where everyone
  * wears a different movie). Guests and demo bots get a gold initial instead. Decorative by default
@@ -69,14 +68,14 @@ export function Avatar({
           SIZES[size],
           className,
         )}
-        style={tile(AVATAR_THEMES[previous ?? current], profile)}
+        style={tile(previous ?? current, profile)}
       >
         {previous != null && previous !== current && (
           // Keyed by theme so each change mounts a fresh layer that fades in over the old set.
           <span
             key={current}
             className="absolute inset-0 animate-in fade-in duration-1000"
-            style={tile(AVATAR_THEMES[current], profile)}
+            style={tile(current, profile)}
           />
         )}
       </span>

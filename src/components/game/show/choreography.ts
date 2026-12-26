@@ -3,13 +3,14 @@ import { hold, reachArm } from './arms'
 import { makeStage } from './camera'
 import { names, type Name } from './faces'
 import { cheer, CHEER, finaleSpots } from './finale'
-import { caught, SNOW, WALL } from './gags'
-import { pose, smooth, envelope, type Cue, type Move } from './moves'
+import { caught, SNOW, straggles, WALL } from './gags'
+import { cradle, pose, smooth, envelope, type Cue, type Move } from './moves'
 import {
   closeUp,
   crowd,
   duration,
   FOOTROOM,
+  formation,
   HEADROOM,
   roster,
   type Responses,
@@ -49,6 +50,7 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
   const group = host.dataset.size === 'company'
   const solo = host.dataset.size === 'solo'
   const buttons = Array.from(host.querySelectorAll<HTMLElement>('[data-player]'))
+  const poster = host.querySelector<HTMLElement>('.cast-poster')!
   const glass = host.querySelector<HTMLElement>('.cast-glass')!
   const string = host.querySelector<HTMLElement>('.cast-string')!
   const sleep = host.querySelector<HTMLElement>('.cast-zz')!
@@ -76,7 +78,7 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
   }
   function leave() {
     if (!layer.isConnected) return
-    buttons[0].before(...drawn)
+    poster.after(...drawn)
     layer.remove()
     for (const o of [glass, sleep, string]) o.removeAttribute('style')
     fit()
@@ -119,10 +121,9 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
     const star = big ? min(H * 0.92, W * 1.25) : height * 0.91
     const power = inScene ? envelope(t, 0, sec, 0.61) : 0
     const players = roster(story, who)
-    const narrow = group && width / height < 3.15 && height > 139
-    const base = min(height * (narrow ? 0.459 : 0.84), width * (narrow ? 0.363 : 0.194))
-    // Where the first and last in a single row stand: far enough in to raise their arms.
-    const side = max(0.05, (0.36 * base) / width)
+    const row = formation(ids.length, width, height)
+    const { base, side } = row
+    const narrow = group && row.rows > 1
     const dim = story === 'lights' && inScene ? envelope(t, 2.17, 3.24, 0.23) : 0
     const shaken = !inScene
       ? 0
@@ -153,15 +154,15 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
     ball.visible = faceful.visible = false
     for (const bit of bits) bit.visible = false
     const main = story
-    const homeX = (i: number) => (narrow ? ((i % 5) + 0.5) / 5 : side + ((1 - 2 * side) * i) / 9)
     const spots =
       shot?.finale && inScene
         ? finaleSpots(
-            ids.map((_, i) => homeX(i)),
+            ids.map((_, i) => row.x(i)),
             ids.map((id) => shot.responses?.[id]),
             t,
             side,
             narrow,
+            ids.length < 8 ? row.step : undefined,
           )
         : undefined
     const marks = cast.map((m, i) => {
@@ -181,9 +182,9 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
       const duo = players.length === 2
       const focus = on ? power : 0
       const size = m.baby ? 0.69 : m.dog ? 1.06 : 1
-      const yFloor = narrow && i < 5 ? 0.493 : 0.964
+      const yFloor = narrow && row.row(i) < 1 ? 0.493 : 0.964
       const spot = spots?.[i]
-      let x = group ? homeX(i) : 0.5
+      let x = group ? row.x(i) : 0.5
       let feet = group ? yFloor : 0.938
       let h = group ? base * size : min(height * 0.85, width * 1.55) * (m.dog ? 1.38 : 1)
       const home = { x, feet, h }
@@ -261,7 +262,8 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
           story !== 'wall' &&
           story !== 'drop'
         ) {
-          x += (at(0.5) - x) * focus
+          // In a small family the middle is taken: step forward on the spot instead of hiding someone.
+          if (big || ids.length > 5) x += (at(0.5) - x) * focus
           feet += (0.965 - feet) * focus
           h += (grown - h) * focus
         } else if (big && !duo && story !== 'freeze') {
@@ -490,9 +492,10 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
           : undefined)
       pose(m, still ? start + 0.6 : clock, order, event, walk)
       if (inScene && story === 'freeze') {
-        // Someone always blinks in the photo. Parker is the last to notice, and checks.
-        if (still) m.face.blink.value = id === 'Richard' ? 1 : 0
-        if (m.baby) m.head.rotation.y += 0.55 * envelope(t, 2.5, 3.9, 0.2) * sin((t - 2.5) * 6.5)
+        // Someone always blinks in the photo. The last to notice looks around to check.
+        if (still) m.face.blink.value = id === 'Richard' || id === 'Steve' ? 1 : 0
+        if (straggles(id))
+          m.head.rotation.y += 0.55 * envelope(t, 2.5, 3.9, 0.2) * sin((t - 2.5) * 6.5)
       }
       if (spot?.packing !== undefined)
         special(m, 'pack', spot.packing, smooth(spot.packing / 0.61), spot.exit)
@@ -510,7 +513,7 @@ export function pageStage(canvas: HTMLCanvasElement, ids: Name[], images: HTMLIm
         const at = big ? home : { x, feet, h }
         b.style.left = at.x * 100 + '%'
         b.style.top = at.feet * 100 + '%'
-        b.style.width = min(group ? width / (narrow ? 5 : 10) : width, max(40, at.h * 0.5)) + 'px'
+        b.style.width = min(group ? width * row.step : width, max(40, at.h * 0.5)) + 'px'
         // Never taller than the box: a close-up must not block the page's own buttons above it.
         b.style.height = min((m.dog ? 0.57 : 0.99) * at.h, at.feet * height) + 'px'
         b.style.zIndex = String(3 + Math.round(focus * 5))
@@ -590,6 +593,8 @@ function special(
     head.rotation.x = -0.09 * p
     arms.forEach(({ hand }) => hand.scale.setScalar(1 + 0.66 * p))
   } else arms[0].hand.scale.setScalar(1)
+  // He runs off with the present, and Steve runs after him.
+  if (story === 'gift' && m.name === 'Christian') cradle(m, 0, 3 * sin(t * 21), p)
   if (story === 'hang') {
     both(22, 51, 14)
     body.rotation.z = 0.15 * sin(5 * t) * p

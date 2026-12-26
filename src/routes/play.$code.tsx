@@ -26,7 +26,7 @@ import {
   useLeaveGuard,
   writeSession,
 } from '@/lib/leave-guard'
-import { PROFILES, ballotLetter, rankPlayers, type ProfileKey } from '@/lib/game-logic'
+import { FAMILIES, ballotLetter, rankPlayers, type ProfileKey } from '@/lib/game-logic'
 import {
   revealStepLabel,
   truthIsOut,
@@ -333,60 +333,71 @@ function JoinForm({
           <PageCast className="mini-cast" story="peek" who="Ashley" loop />
         )}
       </div>
-      <ul className="grid grid-cols-3 gap-2.5 sm:gap-3" aria-label="Family profiles">
-        {PROFILES.map((p) => {
-          const owner = claimed.get(p)
-          const selected = picked === p && !owner
-          return (
-            <li key={p}>
-              <button
-                type="button"
-                disabled={!!owner || busy}
-                aria-pressed={selected}
-                aria-label={owner ? `${p} — already playing` : `Choose ${p}`}
-                onClick={() => {
-                  setErr(null)
-                  setPicked(p)
-                }}
-                className={cn(
-                  'w-full flex flex-col items-center gap-1.5 rounded-xl border-2 p-2 transition-colors motion-reduce:transition-none',
-                  'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring',
-                  selected
-                    ? 'border-primary bg-primary/25 ring-2 ring-primary shadow-[0_0_18px_var(--gold)]'
-                    : owner
-                      ? 'border-transparent bg-black/30 opacity-55 cursor-not-allowed'
-                      : 'border-border/60 bg-black/20 hover:bg-accent/25 active:scale-[0.98]',
-                )}
-              >
-                <span className="relative">
-                  <Avatar
-                    profile={p}
-                    name={p}
-                    size="xl"
-                    className={cn('size-20 sm:size-24', owner && 'grayscale', selected && 'ring-4')}
-                  />
-                  {owner && (
-                    <Lock
-                      className="absolute -bottom-1 -right-1 size-6 rounded-full bg-background p-1 text-primary"
-                      aria-hidden
-                    />
-                  )}
-                  {selected && (
-                    <Check
-                      className="absolute -bottom-1 -right-1 size-6 rounded-full bg-primary p-1 text-primary-foreground"
-                      aria-hidden
-                    />
-                  )}
-                </span>
-                <span className="font-semibold leading-tight">{p}</span>
-                <span className="text-[0.7rem] uppercase tracking-wider text-muted-foreground h-3.5">
-                  {owner ? 'Playing' : ''}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      {FAMILIES.map(({ key, title, members }) => (
+        <section key={key} className="space-y-2">
+          <h2 id={`family-${key}`} className="font-display text-lg text-primary">
+            {title}
+          </h2>
+          <ul className="grid grid-cols-3 gap-2.5 sm:gap-3" aria-labelledby={`family-${key}`}>
+            {members.map((p) => {
+              const owner = claimed.get(p)
+              const selected = picked === p && !owner
+              return (
+                <li key={p}>
+                  <button
+                    type="button"
+                    disabled={!!owner || busy}
+                    aria-pressed={selected}
+                    aria-label={owner ? `${p} — already playing` : `Choose ${p}`}
+                    onClick={() => {
+                      setErr(null)
+                      setPicked(p)
+                    }}
+                    className={cn(
+                      'w-full flex flex-col items-center gap-1.5 rounded-xl border-2 p-2 transition-colors motion-reduce:transition-none',
+                      'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring',
+                      selected
+                        ? 'border-primary bg-primary/25 ring-2 ring-primary shadow-[0_0_18px_var(--gold)]'
+                        : owner
+                          ? 'border-transparent bg-black/30 opacity-55 cursor-not-allowed'
+                          : 'border-border/60 bg-black/20 hover:bg-accent/25 active:scale-[0.98]',
+                    )}
+                  >
+                    <span className="relative">
+                      <Avatar
+                        profile={p}
+                        name={p}
+                        size="xl"
+                        className={cn(
+                          'size-20 sm:size-24',
+                          owner && 'grayscale',
+                          selected && 'ring-4',
+                        )}
+                      />
+                      {owner && (
+                        <Lock
+                          className="absolute -bottom-1 -right-1 size-6 rounded-full bg-background p-1 text-primary"
+                          aria-hidden
+                        />
+                      )}
+                      {selected && (
+                        <Check
+                          className="absolute -bottom-1 -right-1 size-6 rounded-full bg-primary p-1 text-primary-foreground"
+                          aria-hidden
+                        />
+                      )}
+                    </span>
+                    <span className="font-semibold leading-tight">{p}</span>
+                    <span className="text-[0.7rem] uppercase tracking-wider text-muted-foreground h-3.5">
+                      {owner ? 'Playing' : ''}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
 
       {err && (
         <p role="alert" className="text-sm text-primary text-center">
@@ -474,9 +485,20 @@ function PlayerGame({
         </div>
         <section className="card-panel p-5" aria-labelledby="gallery-h">
           <h2 id="gallery-h" className="mb-4 font-display text-lg text-primary">
-            {me.profile ? 'Your Christmas movie cameos' : 'Meet the Wilders'}
+            {me.profile ? 'Your Christmas movie cameos' : 'Meet the families'}
           </h2>
-          {me.profile ? <ThemeGallery profile={me.profile} /> : <FamilyCast size="lg" />}
+          {me.profile ? (
+            <ThemeGallery profile={me.profile} />
+          ) : (
+            <div className="space-y-5">
+              {FAMILIES.map(({ key, title }) => (
+                <div key={key} className="space-y-3">
+                  <h3 className="font-display text-sm text-secondary-foreground">{title}</h3>
+                  <FamilyCast family={key} size="lg" />
+                </div>
+              ))}
+            </div>
+          )}
         </section>
         <div className="cast-scoreboard" data-wilder-zone="">
           <Leaderboard
