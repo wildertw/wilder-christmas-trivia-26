@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Avatar } from '@/components/game/Avatar'
 import { Countdown } from '@/components/game/Countdown'
 import { FamilyCast, ThemeGallery } from '@/components/game/FamilyGallery'
+import { GameRecap } from '@/components/game/GameRecap'
 import { Leaderboard } from '@/components/game/Leaderboard'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader } from '@/components/game/RoundHeader'
@@ -518,6 +519,7 @@ function PlayerGame({
           story={me.profile ? finishMove(state.players, me.id) : 'welcome'}
         />
         <Leaderboard players={state.players} highlightId={me.id} title="Final standings" />
+        <GameRecap code={code} />
       </div>
     )
   }

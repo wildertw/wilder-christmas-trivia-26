@@ -25,6 +25,10 @@ export const CATEGORY_PROMPT: Record<Category, string> = {
   'Ridiculous History': 'What happened?',
 }
 
+/** What to ask under a prompt. Empty when the prompt is already a question. */
+export const questionFor = (category: Category, prompt: string) =>
+  prompt.endsWith('?') ? '' : (CATEGORY_PROMPT[category] ?? 'What is it?')
+
 export const POINTS = {
   correctAnswer: 3,
   correctVote: 2,

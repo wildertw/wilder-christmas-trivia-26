@@ -53,15 +53,23 @@ describe('buildGameRecord', () => {
     expect(first[0]).toMatchObject({ name: 'Trey', text: 'A crook', correct: true, points: 3 })
     expect(first[1]).toMatchObject({
       name: 'Mom',
-      vote: { text: round.answer, isTruth: true },
-      fooled: ['Dad'],
+      vote: { text: round.answer, isTruth: true, authors: [] },
+      fooled: [{ name: 'Dad', profile: null }],
       points: 3,
     })
   })
 
   it('keeps "sent nothing" apart from an answer', () => {
     expect(first[2]).toMatchObject({ name: 'Dad', text: null, points: 0 })
-    expect(first[2].vote?.isTruth).toBe(false)
+    expect(first[2].vote).toMatchObject({ isTruth: false, authors: [{ name: 'Mom' }] })
+  })
+
+  it('shows the poster instead of a question for movie rounds', () => {
+    const movie = { ...round, category: 'Mystery Movie Posters', prompt: 'Elf (2003)' }
+    const posters = buildGameRecord({ ...rows, rounds: [movie] }, () => '/posters/elf.jpg')
+    expect(posters.rounds[0]).toMatchObject({ poster: '/posters/elf.jpg', question: '' })
+    expect(record.rounds[0].poster).toBeUndefined()
+    expect(record.rounds[0].question).toBe('What does this word mean?')
   })
 
   it('still lists the bluff of a player who was removed', () => {

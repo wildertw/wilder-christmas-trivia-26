@@ -53,6 +53,7 @@ import { AnswersTab } from '@/components/game/AnswersTab'
 import { Avatar } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
 import { Countdown } from '@/components/game/Countdown'
+import { GameRecap } from '@/components/game/GameRecap'
 import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader, phaseLabel } from '@/components/game/RoundHeader'
@@ -367,7 +368,7 @@ function GameTab({
             <p className="text-muted-foreground">The TV is showing the champion and podium.</p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button variant="outline" onClick={openAnswers}>
-                <Eye aria-hidden /> See everyone’s answers
+                <Download aria-hidden /> Save the answers
               </Button>
               <Button
                 onClick={() =>
@@ -383,6 +384,8 @@ function GameTab({
             </div>
           </div>
         )}
+
+        {room.status === 'finished' && <GameRecap code={code} />}
 
         {room.status === 'playing' && round && (
           <>

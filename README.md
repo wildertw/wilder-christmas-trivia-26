@@ -74,6 +74,13 @@ and its basic storyline. An answer only matches automatically when both match (a
 the year is optional). The host can approve close paraphrases during review. The original poster appears
 at the reveal.
 
+### Game over recap
+
+When the game ends, the TV, the phones and the host console show the whole game under the winner: a
+scorecard with everyone's points in each round, then a board per question with the real answer, what each
+player wrote, who they voted for, who they fooled and their points. The TV rolls down through it by itself
+about 15 seconds after the champion is named, then starts over. Any click, key or scroll stops that.
+
 ### Saved answers
 
 The host's **Answers** tab lists every revealed round: the real answer, what each player wrote, who they

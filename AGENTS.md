@@ -120,6 +120,9 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   `POSTERS` in `src/server/seed.ts`, matched to a round by its prompt. Before `reveal`, public state shows
   the prompt as "Mystery Movie" plus the clue image only. Players submit `{ title, text }`, stored as
   `"title — storyline"`. Bank edits in this category must keep an existing poster's prompt and answer.
+- **Game over recap** (`GameRecap.tsx`): `RecapBoard` draws a `GameRecord` on all three game over screens and in
+  the Answers tab. `GET /api/room/:code/recap` is public, so it answers only while the room is `finished` and only
+  with revealed rounds. `useCredits` (`src/lib/credits.ts`) rolls the TV until someone touches it.
 - **Game records** (`src/lib/game-record.ts`): `buildGameRecord` turns a room's rows into one host-only
   `GameRecord` (Answers tab, CSV, `GET /api/room/:code/games`). `playAgain` deletes the rounds, so it first
   stores that record in `saved_games` (jsonb), in the same transaction. Saved records must stay readable:

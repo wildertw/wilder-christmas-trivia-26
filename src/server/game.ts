@@ -14,7 +14,6 @@ import {
 } from '../../db/schema.js'
 import {
   CATEGORIES,
-  CATEGORY_PROMPT,
   HOST_STEPS,
   PHASES,
   PROFILES,
@@ -27,6 +26,7 @@ import {
   normalizeAnswer,
   phaseAfterTimeout,
   pickNextQuestion,
+  questionFor,
   shuffle,
   type Category,
   type Phase,
@@ -1103,10 +1103,7 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
       category: round.category as Category,
       prompt: poster && !reveal ? 'Mystery Movie' : round.prompt,
       poster: reveal ? poster?.original : poster?.clue,
-      question:
-        round.prompt.endsWith('?') || (poster && reveal)
-          ? ''
-          : (CATEGORY_PROMPT[round.category as Category] ?? 'What is it?'),
+      question: poster && reveal ? '' : questionFor(round.category as Category, round.prompt),
       multiplier: round.multiplier,
       isFinal: round.roundNumber === room.totalRounds,
       phase,
@@ -1296,14 +1293,31 @@ async function readGameRecord(q: Q, room: Room): Promise<GameRecord | null> {
     .where(inArray(votes.roundId, ids))
     .orderBy(asc(votes.createdAt))
   const scoreRows = await q.select().from(scoreEvents).where(eq(scoreEvents.roomId, room.id))
-  return buildGameRecord({
-    players: playerRows,
-    rounds: roundRows,
-    submissions: subRows,
-    options: optionRows,
-    votes: voteRows,
-    scores: scoreRows,
-  })
+  return buildGameRecord(
+    {
+      players: playerRows,
+      rounds: roundRows,
+      submissions: subRows,
+      options: optionRows,
+      votes: voteRows,
+      scores: scoreRows,
+    },
+    (prompt) => POSTERS.find((movie) => movie.prompt === prompt)?.original,
+  )
+}
+
+/**
+ * Public recap for the game over screens. Everything in it was already shown at a reveal, so a
+ * round that never got that far stays out, and nothing is returned while the game is running.
+ */
+export async function getRecap(code: string): Promise<GameRecord> {
+  const room = await findRoom(db, code)
+  if (room.status !== 'finished') throw new HttpError(409, 'The game isn’t over yet.')
+  const record = await readGameRecord(db, room)
+  return {
+    players: record?.players ?? [],
+    rounds: record?.rounds.filter((r) => r.revealed) ?? [],
+  }
 }
 
 /** This game and the saved ones. A round still being played stays out until it is revealed. */

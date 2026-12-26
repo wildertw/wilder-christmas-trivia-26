@@ -405,6 +405,10 @@ async function main() {
 
   console.log('\nRound 2 (double-points final)')
   await call('POST', `${R}/host`, { host: hostToken, body: { action: 'advance' } })
+  ok(
+    (await call('GET', `${R}/recap`)).status === 409,
+    'the public recap is closed while a game is running',
+  )
   const midGame = (await call('GET', `${R}/games`, { host: hostToken })).data
   ok(
     midGame.current?.rounds.map((r) => r.number).join() === '1',
@@ -481,7 +485,10 @@ async function main() {
     before.current.rounds.length === 2 &&
       momR2.text === 'bluff t!' &&
       momR2.vote.text === 'Bluff D' &&
-      momR2.fooled.slice().sort().join() === 'Aunt Sue,Dad' &&
+      momR2.fooled
+        .map((x) => x.name)
+        .sort()
+        .join() === 'Aunt Sue,Dad' &&
       momR2.points === 4,
     'every answer, vote and point is listed per player',
   )
@@ -495,6 +502,11 @@ async function main() {
           .reduce((sum, x) => sum + x.points, 0),
     ),
     'listed points add up to the final scores',
+  )
+  const recap = await call('GET', `${R}/recap`)
+  ok(
+    recap.status === 200 && isDeepStrictEqual(recap.data, before.current),
+    'game over screens get every round without a host key',
   )
   await Promise.all([1, 2].map(() => hostDo(R, hostToken, { action: 'playAgain' })))
   const after = (await call('GET', `${R}/games`, { host: hostToken })).data

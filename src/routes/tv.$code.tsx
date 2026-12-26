@@ -10,6 +10,7 @@ import { Avatar } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
 import { Confetti } from '@/components/game/Confetti'
 import { Countdown } from '@/components/game/Countdown'
+import { GameRecap } from '@/components/game/GameRecap'
 import { Leaderboard } from '@/components/game/Leaderboard'
 import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
@@ -17,6 +18,7 @@ import { RevealShow } from '@/components/game/RevealShow'
 import { RoundHeader } from '@/components/game/RoundHeader'
 import { Bulbs, DemoBanner, ShowTitle } from '@/components/game/ShowTitle'
 import { useJoinUrl, useRoomPoll } from '@/lib/api'
+import { useCredits } from '@/lib/credits'
 import { podium, rankPlayers } from '@/lib/game-logic'
 import { scoresBeforeRound, useRevealShow } from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
@@ -78,7 +80,7 @@ function TvPage() {
       <div
         className={cn(
           'flex-1 grid',
-          room.status === 'finished' && 'tv-finished',
+          room.status === 'finished' && !inLobby && 'tv-finished min-h-[calc(100svh-28px)]',
           !inLobby && 'gap-6 p-6 xl:p-10 lg:grid-cols-[1fr_22rem]',
         )}
       >
@@ -201,7 +203,18 @@ function TvPage() {
           </aside>
         )}
       </div>
+      {room.status === 'finished' && !inLobby && <EveryRound state={state} />}
       <Bulbs />
+    </div>
+  )
+}
+
+/** Below the podium: every question, answer and vote. The page rolls down to it by itself. */
+function EveryRound({ state }: { state: GameState }) {
+  useCredits(championNamedAt(state.players) + 15_000)
+  return (
+    <div className="px-6 pb-10 xl:px-10">
+      <GameRecap code={state.room.code} large />
     </div>
   )
 }
