@@ -218,13 +218,16 @@ export function useRevealShow(
   const startedAt = reveal?.startedAt ? new Date(reveal.startedAt).getTime() : null
   const [now, setNow] = useState(() => Date.now())
   const total = steps ? revealShowLengthMs(steps) : 0
-  const finished = startedAt == null || now + clockOffset - startedAt >= total
+  const elapsed = startedAt == null ? Infinity : now + clockOffset - startedAt
+  // Once the board is up it stays up: a poll can nudge the clock back past the end of the show.
+  const [boardUpFor, setBoardUpFor] = useState<number | null>(null)
+  const finished = elapsed >= total || boardUpFor === startedAt
+  if (steps && finished && boardUpFor !== startedAt) setBoardUpFor(startedAt)
   useEffect(() => {
     if (!steps || finished) return
     const id = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(id)
   }, [steps, finished])
   if (!steps) return null
-  const elapsed = startedAt == null ? Infinity : now + clockOffset - startedAt
-  return { steps, ...revealPositionAt(steps, elapsed) }
+  return { steps, ...revealPositionAt(steps, finished ? Infinity : elapsed) }
 }
