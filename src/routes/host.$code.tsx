@@ -870,15 +870,17 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
                 <KeyRound />
               </Button>
             )}
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={`Remove ${p.name}`}
-              title="Remove player"
-              onClick={() => setRemove({ id: p.id, name: p.name })}
-            >
-              <UserX />
-            </Button>
+            {state.room.status !== 'playing' && (
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={`Remove ${p.name}`}
+                title="Remove player"
+                onClick={() => setRemove({ id: p.id, name: p.name })}
+              >
+                <UserX />
+              </Button>
+            )}
           </li>
         ))}
       </ul>

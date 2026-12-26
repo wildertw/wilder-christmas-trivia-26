@@ -652,7 +652,7 @@ async function main() {
   )
   ok(ashleys.length === 1, `room never has two Ashleys (${ashleys.length})`)
 
-  await removedAuthor()
+  await staysInGame()
   await resubmitKeepsApproval()
   await typedDrafts()
   await fairness(false)
@@ -724,11 +724,11 @@ async function resubmitKeepsApproval() {
 }
 
 /**
- * The host removes a player after their bluff is on the ballot and someone has voted for it.
- * The round must still reveal, and the room must keep answering polls.
+ * Nobody can be taken out of a game that is being played: not by the host, and not for leaving the
+ * page. A player who comes back carries on with the same seat, votes and points.
  */
-async function removedAuthor() {
-  console.log('\nRemoved player during voting')
+async function staysInGame() {
+  console.log('\nPlayers stay in the game')
   const c = (await call('POST', '/api/rooms', { body: {} })).data
   const R = `/api/room/${c.code}`
   const p = {}
@@ -750,19 +750,25 @@ async function removedAuthor() {
   const bobby = s.round.ballot.find((o) => o.text.includes('Bobby'))
   await call('POST', `${R}/vote`, { player: p.Annie.playerToken, body: { optionId: bobby.id } })
   const rm = await hostDo(R, c.hostToken, { action: 'removePlayer', playerId: p.Bobby.playerId })
-  ok(rm.status === 200, 'host removes a player whose bluff already has a vote')
-  s = (await call('GET', `${R}/state`, { player: p.Cally.playerToken })).data
-  const pick = s.round.ballot.find((o) => !s.me.ownOptionIds.includes(o.id))
-  const last = await call('POST', `${R}/vote`, {
-    player: p.Cally.playerToken,
-    body: { optionId: pick.id },
-  })
-  ok(last.status === 200, `last vote is accepted (${last.status})`)
-  const after = await call('GET', `${R}/state`)
-  ok(
-    after.status === 200 && after.data.round.phase === 'reveal',
-    'round still reveals and polls keep working',
-  )
+  ok(rm.status === 409, 'host cannot remove a player during a game')
+  const left = await call('POST', `${R}/leave`, { player: p.Bobby.playerToken })
+  ok(left.status === 404, `there is no way to sign a player out (${left.status})`)
+  for (const n of ['Bobby', 'Cally']) {
+    s = (await call('GET', `${R}/state`, { player: p[n].playerToken })).data
+    ok(s.me?.name === n, `${n} is still in the game`)
+    const pick = s.round.ballot.find((o) => !s.me.ownOptionIds.includes(o.id))
+    const vote = await call('POST', `${R}/vote`, {
+      player: p[n].playerToken,
+      body: { optionId: pick.id },
+    })
+    ok(vote.status === 200, `${n}’s vote is accepted (${vote.status})`)
+  }
+  const after = (await call('GET', `${R}/state`)).data
+  ok(after.round.phase === 'reveal' && after.players.length === 3, 'all three reach the reveal')
+  await hostDo(R, c.hostToken, { action: 'endGame' })
+  const late = await hostDo(R, c.hostToken, { action: 'removePlayer', playerId: p.Bobby.playerId })
+  ok(late.status === 200, 'host can remove a player once the game is over')
+  ok((await call('GET', `${R}/recap`)).status === 200, 'the recap still opens afterwards')
 }
 
 /**

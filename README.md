@@ -88,8 +88,9 @@ about 15 seconds after the champion is named, then starts over. Any click, key o
 The host's **Answers** tab lists every revealed round: the real answer, what each player wrote, who they
 voted for, who they fooled and their points. **Download spreadsheet** saves it as a CSV file for Google
 Sheets, Numbers or Excel. **Play again** stores the finished game first, and it stays in the same tab
-under its date. Removing a player deletes their answers from the current game (a bluff that reached the
-ballot stays, under "Former player"), so download first if you want to keep them.
+under its date. Players can only be removed before a game starts or after it ends. Removing one deletes
+their answers from the current game (a bluff that reached the ballot stays, under "Former player"), so
+download first if you want to keep them.
 
 ### Demo mode
 
@@ -134,7 +135,7 @@ node scripts/question-modes.mjs http://localhost:8889   # Random, Host Selected 
 ```
 
 The smoke test simulates a host, a TV and four phones. It covers auth, validation, approvals, voting
-rules, exact scores, the double-points final, timers, concurrent requests, removing a player mid-vote,
+rules, exact scores, the double-points final, timers, concurrent requests, players staying in the game,
 and ballot fairness over 60 rounds. Point it at a deployed URL to test production. Each run creates five
 small test rooms and takes about a minute.
 

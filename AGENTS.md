@@ -134,6 +134,9 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   `GameRecord` (Answers tab, CSV, `GET /api/room/:code/games`). `playAgain` deletes the rounds, so it first
   stores that record in `saved_games` (jsonb), in the same transaction. Saved records must stay readable:
   only add optional fields to `GameRecord`. Rounds in play are left out until revealed.
+- **Nobody is taken out of a game being played**: no sign-out for leaving the page, no inactivity limit, and the
+  host's `removePlayer` answers 409 while the room is `playing` (the button is hidden too). `online`/"(away)" is
+  only a label. A round never waits for someone who left: its timers run out, or the host moves on.
 - A removed player can still appear in `ballot_options.author_ids`. Scoring drops awards for players who
   are gone (`toReveal`), because a `score_events` row for a deleted player fails its foreign key.
 - Before pushing: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check` (Prettier: no

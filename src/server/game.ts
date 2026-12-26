@@ -721,22 +721,6 @@ export async function submitAnswer(code: string, token: string | null, body: unk
   })
 }
 
-// Anti-cheat: a phone that leaves the game page while answers or votes are open signs its
-// player out (the client decides when; see useLeaveGuard in play.$code.tsx). The token is
-// replaced with one nobody holds, so only a host rejoin link gets them back in. Their name,
-// profile, answers, votes and score all stay.
-export async function signOutPlayer(code: string, token: string | null) {
-  return tx(async (q) => {
-    const room = await findRoom(q, code, true)
-    const player = await requirePlayer(q, room, token)
-    await q
-      .update(players)
-      .set({ tokenHash: hashToken(newToken()) })
-      .where(eq(players.id, player.id))
-    return { ok: true }
-  })
-}
-
 export async function castVote(code: string, token: string | null, body: unknown) {
   const { optionId } = parse(voteSchema, body)
   return tx(async (q) => {
@@ -954,14 +938,13 @@ export async function hostAction(code: string, token: string | null, body: unkno
         return { ok: true }
       }
       case 'removePlayer': {
+        // Once the game is on, everyone in it stays in it.
+        if (room.status === 'playing') {
+          throw new HttpError(409, 'Players can’t be removed while a game is being played.')
+        }
         await q
           .delete(players)
           .where(and(eq(players.id, action.playerId), eq(players.roomId, room.id)))
-        await recomputeScores(q, room)
-        if (round) {
-          await maybeFinishBluffing(q, room, round)
-          await maybeFinishVoting(q, room, round)
-        }
         return { ok: true }
       }
       case 'rejoinLink': {

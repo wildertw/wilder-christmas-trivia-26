@@ -18,7 +18,6 @@ import { Route as ApiRoomCodeBankRouteImport } from './routes/api.room.$code.ban
 import { Route as ApiRoomCodeGamesRouteImport } from './routes/api.room.$code.games'
 import { Route as ApiRoomCodeHostRouteImport } from './routes/api.room.$code.host'
 import { Route as ApiRoomCodeJoinRouteImport } from './routes/api.room.$code.join'
-import { Route as ApiRoomCodeLeaveRouteImport } from './routes/api.room.$code.leave'
 import { Route as ApiRoomCodeRecapRouteImport } from './routes/api.room.$code.recap'
 import { Route as ApiRoomCodeStateRouteImport } from './routes/api.room.$code.state'
 import { Route as ApiRoomCodeSubmitRouteImport } from './routes/api.room.$code.submit'
@@ -69,11 +68,6 @@ const ApiRoomCodeJoinRoute = ApiRoomCodeJoinRouteImport.update({
   path: '/api/room/$code/join',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiRoomCodeLeaveRoute = ApiRoomCodeLeaveRouteImport.update({
-  id: '/api/room/$code/leave',
-  path: '/api/room/$code/leave',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiRoomCodeRecapRoute = ApiRoomCodeRecapRouteImport.update({
   id: '/api/room/$code/recap',
   path: '/api/room/$code/recap',
@@ -105,7 +99,6 @@ export interface FileRoutesByFullPath {
   '/api/room/$code/games': typeof ApiRoomCodeGamesRoute
   '/api/room/$code/host': typeof ApiRoomCodeHostRoute
   '/api/room/$code/join': typeof ApiRoomCodeJoinRoute
-  '/api/room/$code/leave': typeof ApiRoomCodeLeaveRoute
   '/api/room/$code/recap': typeof ApiRoomCodeRecapRoute
   '/api/room/$code/state': typeof ApiRoomCodeStateRoute
   '/api/room/$code/submit': typeof ApiRoomCodeSubmitRoute
@@ -121,7 +114,6 @@ export interface FileRoutesByTo {
   '/api/room/$code/games': typeof ApiRoomCodeGamesRoute
   '/api/room/$code/host': typeof ApiRoomCodeHostRoute
   '/api/room/$code/join': typeof ApiRoomCodeJoinRoute
-  '/api/room/$code/leave': typeof ApiRoomCodeLeaveRoute
   '/api/room/$code/recap': typeof ApiRoomCodeRecapRoute
   '/api/room/$code/state': typeof ApiRoomCodeStateRoute
   '/api/room/$code/submit': typeof ApiRoomCodeSubmitRoute
@@ -138,7 +130,6 @@ export interface FileRoutesById {
   '/api/room/$code/games': typeof ApiRoomCodeGamesRoute
   '/api/room/$code/host': typeof ApiRoomCodeHostRoute
   '/api/room/$code/join': typeof ApiRoomCodeJoinRoute
-  '/api/room/$code/leave': typeof ApiRoomCodeLeaveRoute
   '/api/room/$code/recap': typeof ApiRoomCodeRecapRoute
   '/api/room/$code/state': typeof ApiRoomCodeStateRoute
   '/api/room/$code/submit': typeof ApiRoomCodeSubmitRoute
@@ -156,7 +147,6 @@ export interface FileRouteTypes {
     | '/api/room/$code/games'
     | '/api/room/$code/host'
     | '/api/room/$code/join'
-    | '/api/room/$code/leave'
     | '/api/room/$code/recap'
     | '/api/room/$code/state'
     | '/api/room/$code/submit'
@@ -172,7 +162,6 @@ export interface FileRouteTypes {
     | '/api/room/$code/games'
     | '/api/room/$code/host'
     | '/api/room/$code/join'
-    | '/api/room/$code/leave'
     | '/api/room/$code/recap'
     | '/api/room/$code/state'
     | '/api/room/$code/submit'
@@ -188,7 +177,6 @@ export interface FileRouteTypes {
     | '/api/room/$code/games'
     | '/api/room/$code/host'
     | '/api/room/$code/join'
-    | '/api/room/$code/leave'
     | '/api/room/$code/recap'
     | '/api/room/$code/state'
     | '/api/room/$code/submit'
@@ -205,7 +193,6 @@ export interface RootRouteChildren {
   ApiRoomCodeGamesRoute: typeof ApiRoomCodeGamesRoute
   ApiRoomCodeHostRoute: typeof ApiRoomCodeHostRoute
   ApiRoomCodeJoinRoute: typeof ApiRoomCodeJoinRoute
-  ApiRoomCodeLeaveRoute: typeof ApiRoomCodeLeaveRoute
   ApiRoomCodeRecapRoute: typeof ApiRoomCodeRecapRoute
   ApiRoomCodeStateRoute: typeof ApiRoomCodeStateRoute
   ApiRoomCodeSubmitRoute: typeof ApiRoomCodeSubmitRoute
@@ -277,13 +264,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRoomCodeJoinRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/room/$code/leave': {
-      id: '/api/room/$code/leave'
-      path: '/api/room/$code/leave'
-      fullPath: '/api/room/$code/leave'
-      preLoaderRoute: typeof ApiRoomCodeLeaveRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/room/$code/recap': {
       id: '/api/room/$code/recap'
       path: '/api/room/$code/recap'
@@ -325,7 +305,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRoomCodeGamesRoute: ApiRoomCodeGamesRoute,
   ApiRoomCodeHostRoute: ApiRoomCodeHostRoute,
   ApiRoomCodeJoinRoute: ApiRoomCodeJoinRoute,
-  ApiRoomCodeLeaveRoute: ApiRoomCodeLeaveRoute,
   ApiRoomCodeRecapRoute: ApiRoomCodeRecapRoute,
   ApiRoomCodeStateRoute: ApiRoomCodeStateRoute,
   ApiRoomCodeSubmitRoute: ApiRoomCodeSubmitRoute,
