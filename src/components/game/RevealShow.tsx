@@ -4,16 +4,17 @@ import type { PlayerTag, PublicRound, RevealOption } from '@/lib/types'
 import { beatAt, cn } from '@/lib/utils'
 import { CheckCircle2, PenLine, Users } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
-import { Avatar } from './Avatar'
+import { Avatar, usePlayerCard } from './Avatar'
 
 const { pickersMs, verdictMs, authorsMs, spottedMs } = REVEAL_BEATS
 
 /** A big avatar + name, readable from across the room. `at` is when it pops in. */
 function BigTag({ tag, at }: { tag: PlayerTag; at: number }) {
+  const card = usePlayerCard()
   return (
     <li
-      style={beatAt(at)}
-      className="beat inline-flex items-center gap-4 rounded-full bg-black/25 py-1.5 pl-1.5 pr-6 text-4xl font-semibold"
+      style={{ ...beatAt(at), ...card(tag.name) }}
+      className="beat inline-flex items-center gap-4 rounded-full py-1.5 pl-1.5 pr-6 text-4xl font-semibold"
     >
       <Avatar name={tag.name} size="xl" className="size-20" />
       {tag.name}

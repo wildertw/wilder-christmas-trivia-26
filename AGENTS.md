@@ -67,7 +67,9 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
   interfere there (one request's rollback can undo another's write). Production Postgres doesn't do this,
   so check concurrency behaviour against a deployed URL.
 - **Players** are just a typed name, unique per room ignoring case (`players.name_key`). `Avatar.tsx` draws the
-  initial in a color picked from the name, so it matches on every screen. This is the non-Christmas copy of
+  initial. Each player gets their own color: `joinTx` stores the first free index of `PLAYER_COLORS`
+  (`src/lib/player-colors.ts`, append only, one per seat) in `players.color`, unique per room. Every screen wraps
+  itself in `PlayerColorsProvider`; use `usePlayerCard` for a card in that color. This is the non-Christmas copy of
   `wilder-christmas-trivia-26`: don't bring back the family characters, portraits or Christmas content
   (`seed.test.ts` checks the questions). The two games are separate sites with separate databases.
 - **Staged reveal beats**: `REVEAL_BEATS` in `src/lib/reveal-show.ts` times what happens inside a card (picked by,

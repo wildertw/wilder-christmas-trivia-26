@@ -37,7 +37,7 @@ export interface RecordRound {
 
 /** Every question, answer, vote and point of one game. Contains the real answers. */
 export interface GameRecord {
-  players: { id: string; name: string; score: number }[]
+  players: { id: string; name: string; score: number; color?: number | null }[]
   rounds: RecordRound[]
 }
 
@@ -51,7 +51,7 @@ const FORMER = 'Former player'
 
 /** Rows as they are stored, already limited to one room. */
 export interface RecordRows {
-  players: { id: string; name: string; score: number }[]
+  players: { id: string; name: string; score: number; color?: number | null }[]
   rounds: {
     id: string
     roundNumber: number
@@ -79,6 +79,7 @@ export function buildGameRecord(
       id: p.id,
       name: p.name,
       score: p.score,
+      color: p.color ?? null,
     })),
     rounds: rows.rounds
       .slice()

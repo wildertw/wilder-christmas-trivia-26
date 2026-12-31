@@ -123,6 +123,8 @@ async function main() {
     lobby.players.every((x) => !('tokenHash' in x) && !('nameKey' in x)),
     'public player entries expose no secrets',
   )
+  const colorsOf = async (r) => (await call('GET', `${r}/state`)).data.players.map((x) => x.color)
+  ok(new Set(await colorsOf(R)).size === 4, 'every player has their own color')
   const extra = (await call('POST', `${R}/join`, { body: { name: 'Extra' } })).data
   await hostDo(R, hostToken, { action: 'removePlayer', playerId: extra.playerId })
   ok(
@@ -603,6 +605,17 @@ async function main() {
   ok(
     raceWins.length === 1 && race.filter((x) => x.status === 409).length === 4,
     `5 phones racing for Ashley → exactly one claim (${raceWins.length} won, statuses ${race.map((x) => x.status).join(',')})`,
+  )
+  const crowd = await Promise.all(
+    Array.from({ length: 24 }, (_, i) => call('POST', `${R3}/join`, { body: { name: `P${i}` } })),
+  )
+  const colors = await colorsOf(R3)
+  ok(
+    crowd.filter((x) => x.status === 409).length === 1 &&
+      colors.length === 24 &&
+      !colors.includes(null) &&
+      new Set(colors).size === 24,
+    `a full room joining at once gets 24 different colors (${new Set(colors).size})`,
   )
   await sleep(200)
   const ashleys = (await call('GET', `${R3}/state`)).data.players.filter((x) => x.name === 'Ashley')

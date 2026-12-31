@@ -4,7 +4,7 @@ import { api } from '@/lib/api'
 import { rankPlayers } from '@/lib/game-logic'
 import type { GameRecord, RecordAnswer, RecordPerson, RecordRound } from '@/lib/game-record'
 import { cn } from '@/lib/utils'
-import { Avatar } from './Avatar'
+import { Avatar, PlayerChip, PlayerColorsProvider, usePlayerCard } from './Avatar'
 
 const RETRY_MS = 5000
 
@@ -50,16 +50,21 @@ export function GameRecap({ code, large }: { code: string; large?: boolean }) {
 /** The scorecard, then a board for every question. */
 export function RecapBoard({ record, large }: { record: GameRecord; large?: boolean }) {
   return (
-    <div className={large ? 'space-y-8' : 'space-y-5'}>
-      <Scorecard record={record} large={large} />
-      <div
-        className={cn('grid items-start', large ? 'gap-6 xl:grid-cols-2' : 'gap-4 lg:grid-cols-2')}
-      >
-        {record.rounds.map((round) => (
-          <RoundBoard key={round.number} round={round} large={large} />
-        ))}
+    <PlayerColorsProvider players={record.players}>
+      <div className={large ? 'space-y-8' : 'space-y-5'}>
+        <Scorecard record={record} large={large} />
+        <div
+          className={cn(
+            'grid items-start',
+            large ? 'gap-6 xl:grid-cols-2' : 'gap-4 lg:grid-cols-2',
+          )}
+        >
+          {record.rounds.map((round) => (
+            <RoundBoard key={round.number} round={round} large={large} />
+          ))}
+        </div>
       </div>
-    </div>
+    </PlayerColorsProvider>
   )
 }
 
@@ -187,8 +192,12 @@ function RoundBoard({ round, large }: { round: RecordRound; large?: boolean }) {
 }
 
 function AnswerRow({ answer: a, large }: { answer: RecordAnswer; large?: boolean }) {
+  const card = usePlayerCard()
   return (
-    <li className="flex items-center gap-3 rounded-md bg-black/25 px-3 py-2">
+    <li
+      className="flex items-center gap-3 rounded-md border-l-8 bg-black/25 px-3 py-2"
+      style={{ borderColor: card(a.name).background }}
+    >
       <Avatar name={a.name} size={large ? 'lg' : 'md'} />
       <div className="min-w-0 flex-1">
         <p className={cn('text-muted-foreground', large ? 'text-lg' : 'text-sm')}>{a.name}</p>
@@ -250,12 +259,6 @@ function VoteLine({ answer: { correct, vote } }: { answer: RecordAnswer }) {
   )
 }
 
-/** Small avatars with names. */
 function Faces({ people }: { people: RecordPerson[] }) {
-  return people.map((p, i) => (
-    <span key={i} className="inline-flex items-center gap-1">
-      <Avatar name={p.name} size="xs" />
-      {p.name}
-    </span>
-  ))
+  return people.map((p, i) => <PlayerChip key={i} name={p.name} />)
 }

@@ -48,7 +48,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { AnswersTab } from '@/components/game/AnswersTab'
-import { Avatar } from '@/components/game/Avatar'
+import { Avatar, PlayerColorsProvider, usePlayerCard } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
 import { Countdown } from '@/components/game/Countdown'
 import { GameRecap } from '@/components/game/GameRecap'
@@ -123,76 +123,80 @@ function HostPage() {
   }
 
   return (
-    <div className="min-h-svh">
-      {state.room.demo && <DemoBanner />}
-      <header className="border-b border-border/50 bg-black/25">
-        <div className="mx-auto max-w-content px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Host console</p>
-            <h1 className="font-display gold-text text-2xl">Room {state.room.code}</h1>
+    <PlayerColorsProvider players={state.players}>
+      <div className="min-h-svh">
+        {state.room.demo && <DemoBanner />}
+        <header className="border-b border-border/50 bg-black/25">
+          <div className="mx-auto max-w-content px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                Host console
+              </p>
+              <h1 className="font-display gold-text text-2xl">Room {state.room.code}</h1>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="secondary">
+                <a href={`/tv/${code}`} target="_blank" rel="noreferrer">
+                  <ExternalLink aria-hidden /> Open TV display
+                </a>
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="secondary">
-              <a href={`/tv/${code}`} target="_blank" rel="noreferrer">
-                <ExternalLink aria-hidden /> Open TV display
-              </a>
-            </Button>
-          </div>
-        </div>
-      </header>
-      {error && (
-        <p role="status" className="bg-secondary text-center text-sm py-1">
-          {error.message}
-        </p>
-      )}
-      <main className="mx-auto max-w-content px-4 sm:px-6 py-6">
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="mb-4 h-auto w-full flex-wrap sm:w-auto bg-black/30 [&>button]:min-h-10 [&>button]:px-1.5 sm:[&>button]:px-3 [&>button]:text-sm">
-            <TabsTrigger value="game">Game</TabsTrigger>
-            <TabsTrigger value="bank">
-              Question bank
-              {state.host.unverifiedCount > 0 && (
-                <span className="ml-1 rounded-full bg-secondary px-1.5 text-xs text-secondary-foreground">
-                  {state.host.unverifiedCount}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="answers">Answers</TabsTrigger>
-            <TabsTrigger value="room">Room & links</TabsTrigger>
-          </TabsList>
-          <TabsContent value="game">
-            <GameTab
-              openBank={() => setTab('bank')}
-              openAnswers={() => setTab('answers')}
-              state={state}
-              code={code}
-              token={token}
-              refresh={refresh}
-              clockOffset={clockOffset}
-            />
-          </TabsContent>
-          <TabsContent value="bank">
-            <BankTab
-              code={code}
-              token={token}
-              state={state}
-              refresh={refresh}
-              back={() => setTab('game')}
-            />
-          </TabsContent>
-          <TabsContent value="answers">
-            <AnswersTab
-              code={code}
-              token={token}
-              version={`${state.room.status}:${state.round?.number}:${state.round?.phase}`}
-            />
-          </TabsContent>
-          <TabsContent value="room">
-            <RoomTab code={code} token={token} />
-          </TabsContent>
-        </Tabs>
-      </main>
-    </div>
+        </header>
+        {error && (
+          <p role="status" className="bg-secondary text-center text-sm py-1">
+            {error.message}
+          </p>
+        )}
+        <main className="mx-auto max-w-content px-4 sm:px-6 py-6">
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className="mb-4 h-auto w-full flex-wrap sm:w-auto bg-black/30 [&>button]:min-h-10 [&>button]:px-1.5 sm:[&>button]:px-3 [&>button]:text-sm">
+              <TabsTrigger value="game">Game</TabsTrigger>
+              <TabsTrigger value="bank">
+                Question bank
+                {state.host.unverifiedCount > 0 && (
+                  <span className="ml-1 rounded-full bg-secondary px-1.5 text-xs text-secondary-foreground">
+                    {state.host.unverifiedCount}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="answers">Answers</TabsTrigger>
+              <TabsTrigger value="room">Room & links</TabsTrigger>
+            </TabsList>
+            <TabsContent value="game">
+              <GameTab
+                openBank={() => setTab('bank')}
+                openAnswers={() => setTab('answers')}
+                state={state}
+                code={code}
+                token={token}
+                refresh={refresh}
+                clockOffset={clockOffset}
+              />
+            </TabsContent>
+            <TabsContent value="bank">
+              <BankTab
+                code={code}
+                token={token}
+                state={state}
+                refresh={refresh}
+                back={() => setTab('game')}
+              />
+            </TabsContent>
+            <TabsContent value="answers">
+              <AnswersTab
+                code={code}
+                token={token}
+                version={`${state.room.status}:${state.round?.number}:${state.round?.phase}`}
+              />
+            </TabsContent>
+            <TabsContent value="room">
+              <RoomTab code={code} token={token} />
+            </TabsContent>
+          </Tabs>
+        </main>
+      </div>
+    </PlayerColorsProvider>
   )
 }
 
@@ -816,6 +820,7 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
   const [link, setLink] = useState<{ name: string; url: string } | null>(null)
   const [remove, setRemove] = useState<{ id: string; name: string } | null>(null)
   const [relink, setRelink] = useState<{ id: string; name: string } | null>(null)
+  const card = usePlayerCard()
   // Before the first round everyone has 0, so keep join order; once it starts, rank by score.
   const started = state.room.status !== 'lobby'
   const rows = started ? rankPlayers(state.players) : state.players.map((p) => ({ ...p, place: 0 }))
@@ -826,7 +831,11 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
       </h2>
       <ul className="space-y-1">
         {rows.map((p) => (
-          <li key={p.id} className="flex items-center gap-2 rounded bg-black/15 px-2 py-1">
+          <li
+            key={p.id}
+            className="flex items-center gap-2 rounded border-l-8 bg-black/15 px-2 py-1"
+            style={{ borderColor: card(p.name).background }}
+          >
             {started && (
               <span
                 className="w-5 shrink-0 text-center font-display text-primary"

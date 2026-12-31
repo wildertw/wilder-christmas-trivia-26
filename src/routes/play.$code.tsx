@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Avatar } from '@/components/game/Avatar'
+import { Avatar, PlayerColorsProvider, usePlayerCard } from '@/components/game/Avatar'
 import { Countdown } from '@/components/game/Countdown'
 import { GameRecap } from '@/components/game/GameRecap'
 import { Leaderboard } from '@/components/game/Leaderboard'
@@ -105,30 +105,32 @@ function PlayPage() {
   }
 
   return (
-    <Shell
-      demo={state.room.demo}
-      me={state.me.name}
-      score={
-        showing && !truthIsOut(show)
-          ? state.me.score -
-            (state.round?.reveal?.awards.find((a) => a.playerId === state.me?.id)?.points ?? 0)
-          : state.me.score
-      }
-    >
-      {error && error.status === 0 && (
-        <p role="status" className="mb-3 rounded bg-secondary px-3 py-2 text-sm">
-          {error.message}
-        </p>
-      )}
-      <PlayerGame
-        state={state}
-        code={code}
-        token={token}
-        refresh={refresh}
-        clockOffset={clockOffset}
-        show={showing ? show : null}
-      />
-    </Shell>
+    <PlayerColorsProvider players={state.players}>
+      <Shell
+        demo={state.room.demo}
+        me={state.me.name}
+        score={
+          showing && !truthIsOut(show)
+            ? state.me.score -
+              (state.round?.reveal?.awards.find((a) => a.playerId === state.me?.id)?.points ?? 0)
+            : state.me.score
+        }
+      >
+        {error && error.status === 0 && (
+          <p role="status" className="mb-3 rounded bg-secondary px-3 py-2 text-sm">
+            {error.message}
+          </p>
+        )}
+        <PlayerGame
+          state={state}
+          code={code}
+          token={token}
+          refresh={refresh}
+          clockOffset={clockOffset}
+          show={showing ? show : null}
+        />
+      </Shell>
+    </PlayerColorsProvider>
   )
 }
 
@@ -256,16 +258,17 @@ function PlayerGame({
   show: RevealShowState | null
 }) {
   const { room, round, me } = state
+  const card = usePlayerCard()
   const keepDraft = useLateAnswer({ code, token, round, clockOffset, refresh })
   if (!me) return null
 
   if (room.status === 'lobby' || !round) {
     return (
       <div className="space-y-4">
-        <div className="card-panel p-6 text-center">
+        <div className="rounded-xl p-6 text-center" style={card(me.name)}>
           <Avatar name={me.name} size="xl" />
-          <p className="mt-3 font-display text-xl text-primary">You’re in, {me.name}!</p>
-          <p className="text-muted-foreground">Watch the TV — the host will start soon.</p>
+          <p className="mt-3 font-display text-xl">You’re in, {me.name}!</p>
+          <p>This is your color. Watch the TV — the host will start soon.</p>
         </div>
         <Leaderboard
           players={state.players}

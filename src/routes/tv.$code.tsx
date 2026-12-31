@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Check, Maximize, Trophy } from 'lucide-react'
 import '@/components/game/tv.css'
 import { Button } from '@/components/ui/button'
-import { Avatar } from '@/components/game/Avatar'
+import { Avatar, PlayerColorsProvider, usePlayerCard } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
 import { Confetti } from '@/components/game/Confetti'
 import { Countdown } from '@/components/game/Countdown'
@@ -65,131 +65,136 @@ function TvPage() {
   const boardPlayers =
     showing && round?.reveal ? scoresBeforeRound(state.players, round.reveal.awards) : state.players
   return (
-    <div className="min-h-svh flex flex-col">
-      {room.demo && <DemoBanner />}
-      <Bulbs />
-      <div
-        className={cn(
-          'flex-1 grid',
-          room.status === 'finished' && !inLobby && 'tv-finished min-h-[calc(100svh-28px)]',
-          !inLobby && 'gap-6 p-6 xl:p-10 lg:grid-cols-[1fr_22rem]',
-        )}
-      >
-        <main
-          className={cn('min-w-0', (hero || inLobby || results) && 'flex flex-col justify-center')}
+    <PlayerColorsProvider players={state.players}>
+      <div className="min-h-svh flex flex-col">
+        {room.demo && <DemoBanner />}
+        <Bulbs />
+        <div
+          className={cn(
+            'flex-1 grid',
+            room.status === 'finished' && !inLobby && 'tv-finished min-h-[calc(100svh-28px)]',
+            !inLobby && 'gap-6 p-6 xl:p-10 lg:grid-cols-[1fr_22rem]',
+          )}
         >
-          {inLobby ? (
-            <Lobby state={state} url={url} />
-          ) : room.status === 'finished' ? (
-            <Finale state={state} />
-          ) : (
-            <div
-              className={cn(
-                compact ? 'space-y-4' : hero ? 'space-y-10' : 'space-y-6',
-                results && 'flex flex-1 flex-col',
-              )}
-            >
-              <RoundHeader
-                round={round}
-                totalRounds={room.totalRounds}
-                large
-                compact={compact}
-                hero={hero}
-              />
-              <div className="flex justify-center">
-                <Countdown
-                  endsAt={round.endsAt}
-                  pausedRemainingMs={round.pausedRemainingMs}
-                  clockOffset={clockOffset}
-                  size="lg"
-                  className={
-                    compact
-                      ? 'px-4 py-1 text-4xl md:text-5xl'
-                      : hero
-                        ? 'px-8 py-3 text-7xl md:text-8xl'
-                        : undefined
-                  }
+          <main
+            className={cn(
+              'min-w-0',
+              (hero || inLobby || results) && 'flex flex-col justify-center',
+            )}
+          >
+            {inLobby ? (
+              <Lobby state={state} url={url} />
+            ) : room.status === 'finished' ? (
+              <Finale state={state} />
+            ) : (
+              <div
+                className={cn(
+                  compact ? 'space-y-4' : hero ? 'space-y-10' : 'space-y-6',
+                  results && 'flex flex-1 flex-col',
+                )}
+              >
+                <RoundHeader
+                  round={round}
+                  totalRounds={room.totalRounds}
+                  large
+                  compact={compact}
+                  hero={hero}
                 />
-              </div>
-              {round.phase === 'bluff' && (
-                <WhoIsDone
-                  label="Answers in"
-                  doneIds={round.submittedPlayerIds}
-                  state={state}
-                  hint="Grab your phone and write the real answer — or a bluff that fools everyone."
-                />
-              )}
-              {round.phase === 'review' && (
-                <div className="marquee p-8 text-center">
-                  <p className="font-display text-4xl text-primary">Checking the answers…</p>
-                  <p className="text-xl text-muted-foreground mt-2">
-                    The host is looking for anyone who got it right.
-                  </p>
+                <div className="flex justify-center">
+                  <Countdown
+                    endsAt={round.endsAt}
+                    pausedRemainingMs={round.pausedRemainingMs}
+                    clockOffset={clockOffset}
+                    size="lg"
+                    className={
+                      compact
+                        ? 'px-4 py-1 text-4xl md:text-5xl'
+                        : hero
+                          ? 'px-8 py-3 text-7xl md:text-8xl'
+                          : undefined
+                    }
+                  />
                 </div>
-              )}
-              {round.phase === 'read' && (
-                <div className="space-y-4">
-                  <div className="marquee p-5 text-center">
-                    <p className="font-display text-3xl md:text-4xl text-primary">
-                      Read the answers
-                    </p>
-                    <p className="text-xl text-muted-foreground mt-1">
-                      Listen closely — voting opens when the host says go.
+                {round.phase === 'bluff' && (
+                  <WhoIsDone
+                    label="Answers in"
+                    doneIds={round.submittedPlayerIds}
+                    state={state}
+                    hint="Grab your phone and write the real answer — or a bluff that fools everyone."
+                  />
+                )}
+                {round.phase === 'review' && (
+                  <div className="marquee p-8 text-center">
+                    <p className="font-display text-4xl text-primary">Checking the answers…</p>
+                    <p className="text-xl text-muted-foreground mt-2">
+                      The host is looking for anyone who got it right.
                     </p>
                   </div>
-                  <BallotBoard ballot={round.ballot ?? []} large />
-                </div>
-              )}
-              {round.phase === 'vote' && (
-                <div className="space-y-4">
-                  <p className="text-center text-2xl">
-                    Which one is the truth? Vote on your phone!
-                  </p>
-                  <BallotBoard ballot={round.ballot ?? []} large />
-                  <p className="text-center text-xl text-muted-foreground">
-                    {round.votedPlayerIds.length} of {round.eligibleVoterCount ?? '?'} votes in
-                  </p>
-                </div>
-              )}
-              {round.phase === 'reveal' &&
-                (showing && show ? (
-                  <RevealShow round={round} show={show} />
-                ) : (
-                  <RevealBoard round={round} large />
-                ))}
-            </div>
-          )}
-        </main>
-        {!inLobby && (
-          <aside className="space-y-4">
-            <div className="card-panel p-4 flex items-center gap-4">
-              <QrCode value={url} size={120} label={`QR code to join room ${room.code}`} />
-              <div>
-                <p className="text-sm text-muted-foreground">Join at</p>
-                <p className="text-sm break-all">
-                  {url.replace(/^https?:\/\//, '').replace(/\/play\/.*/, '')}
-                </p>
-                <p className="font-display text-4xl text-primary tracking-widest">{room.code}</p>
+                )}
+                {round.phase === 'read' && (
+                  <div className="space-y-4">
+                    <div className="marquee p-5 text-center">
+                      <p className="font-display text-3xl md:text-4xl text-primary">
+                        Read the answers
+                      </p>
+                      <p className="text-xl text-muted-foreground mt-1">
+                        Listen closely — voting opens when the host says go.
+                      </p>
+                    </div>
+                    <BallotBoard ballot={round.ballot ?? []} large />
+                  </div>
+                )}
+                {round.phase === 'vote' && (
+                  <div className="space-y-4">
+                    <p className="text-center text-2xl">
+                      Which one is the truth? Vote on your phone!
+                    </p>
+                    <BallotBoard ballot={round.ballot ?? []} large />
+                    <p className="text-center text-xl text-muted-foreground">
+                      {round.votedPlayerIds.length} of {round.eligibleVoterCount ?? '?'} votes in
+                    </p>
+                  </div>
+                )}
+                {round.phase === 'reveal' &&
+                  (showing && show ? (
+                    <RevealShow round={round} show={show} />
+                  ) : (
+                    <RevealBoard round={round} large />
+                  ))}
               </div>
-            </div>
-            {/* The final standings wait until the podium has named the champion. */}
-            <div
-              className={room.status === 'finished' ? 'fade-beat' : undefined}
-              style={
-                room.status === 'finished'
-                  ? beatAt(championNamedAt(state.players) + 350)
-                  : undefined
-              }
-            >
-              <Leaderboard players={boardPlayers} large animate />
-            </div>
-            <FullScreenButton className="w-full" />
-          </aside>
-        )}
+            )}
+          </main>
+          {!inLobby && (
+            <aside className="space-y-4">
+              <div className="card-panel p-4 flex items-center gap-4">
+                <QrCode value={url} size={120} label={`QR code to join room ${room.code}`} />
+                <div>
+                  <p className="text-sm text-muted-foreground">Join at</p>
+                  <p className="text-sm break-all">
+                    {url.replace(/^https?:\/\//, '').replace(/\/play\/.*/, '')}
+                  </p>
+                  <p className="font-display text-4xl text-primary tracking-widest">{room.code}</p>
+                </div>
+              </div>
+              {/* The final standings wait until the podium has named the champion. */}
+              <div
+                className={room.status === 'finished' ? 'fade-beat' : undefined}
+                style={
+                  room.status === 'finished'
+                    ? beatAt(championNamedAt(state.players) + 350)
+                    : undefined
+                }
+              >
+                <Leaderboard players={boardPlayers} large animate />
+              </div>
+              <FullScreenButton className="w-full" />
+            </aside>
+          )}
+        </div>
+        {room.status === 'finished' && !inLobby && <EveryRound state={state} />}
+        <Bulbs />
       </div>
-      {room.status === 'finished' && !inLobby && <EveryRound state={state} />}
-      <Bulbs />
-    </div>
+    </PlayerColorsProvider>
   )
 }
 
@@ -221,6 +226,7 @@ function Center({ children }: { children: React.ReactNode }) {
 }
 
 function Lobby({ state, url }: { state: GameState; url: string }) {
+  const card = usePlayerCard()
   return (
     <div className="tv-lobby">
       <div className="lobby-ticket">
@@ -240,7 +246,8 @@ function Lobby({ state, url }: { state: GameState; url: string }) {
           {state.players.map((p) => (
             <li
               key={p.id}
-              className="pop-in inline-flex items-center gap-3 rounded-full bg-secondary py-1.5 pl-1.5 pr-5 text-2xl font-semibold shadow-[0_3px_0_var(--shade)]"
+              style={card(p.name)}
+              className="pop-in inline-flex items-center gap-3 rounded-full py-1.5 pl-1.5 pr-5 text-2xl font-semibold shadow-[0_3px_0_var(--shade)]"
             >
               <Avatar name={p.name} size="lg" />
               {p.name}
@@ -274,6 +281,7 @@ function WhoIsDone({
   hint: string
 }) {
   const done = new Set(doneIds)
+  const card = usePlayerCard()
   return (
     <div className="space-y-4 text-center">
       <p className="text-2xl text-muted-foreground">{hint}</p>
@@ -284,12 +292,12 @@ function WhoIsDone({
         {state.players.map((p) => (
           <li
             key={p.id}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-5 text-2xl font-semibold border-2',
-              done.has(p.id)
-                ? 'bg-accent text-accent-foreground border-accent'
-                : 'border-border opacity-70',
-            )}
+            // An outline in their color, filled in once they're done.
+            style={{
+              ...(done.has(p.id) && card(p.name)),
+              borderColor: card(p.name).background,
+            }}
+            className="inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-5 text-2xl font-semibold border-3"
           >
             <Avatar name={p.name} size="md" />
             {done.has(p.id) && <Check className="inline size-5" aria-label="done" />}

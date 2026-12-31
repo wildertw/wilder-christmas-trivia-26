@@ -29,6 +29,7 @@ import {
   type Category,
   type Phase,
 } from '@/lib/game-logic'
+import { nextColor } from '@/lib/player-colors'
 import { buildGameRecord, type GameRecord, type GameRecords } from '@/lib/game-record'
 import type { BankQuestion, GameState, HostState, PublicRound, RoundAward } from '@/lib/types'
 import { DEMO_BLUFFS, MOVIE_BLUFFS, matchesMovie, POSTERS, SEED_QUESTIONS } from './seed'
@@ -251,16 +252,24 @@ export async function createRoom(input: z.infer<typeof createRoomSchema>) {
 
 async function insertDemoBots(q: Q, room: Room) {
   const names = ['Demo Bot Gizmo', 'Demo Bot Widget', 'Demo Bot Sprocket']
+  const taken = (
+    await q.select({ color: players.color }).from(players).where(eq(players.roomId, room.id))
+  ).map((p) => p.color)
   await q
     .insert(players)
     .values(
-      names.map((name) => ({
-        roomId: room.id,
-        name,
-        nameKey: name.toLowerCase(),
-        tokenHash: hashToken(newToken()),
-        isBot: true,
-      })),
+      names.map((name) => {
+        const color = nextColor(taken)
+        taken.push(color)
+        return {
+          roomId: room.id,
+          name,
+          nameKey: name.toLowerCase(),
+          tokenHash: hashToken(newToken()),
+          isBot: true,
+          color,
+        }
+      }),
     )
     .onConflictDoNothing()
 }
@@ -301,11 +310,12 @@ async function joinTx(code: string, name: string, existingToken: string | null) 
       }
     }
     const nameKey = name.toLowerCase()
-    const [count] = await q
-      .select({ n: sql<number>`count(*)::int` })
+    // The room is locked, so two phones joining at once can't get the same color.
+    const seated = await q
+      .select({ color: players.color })
       .from(players)
       .where(eq(players.roomId, room.id))
-    if ((count?.n ?? 0) >= MAX_PLAYERS) throw new HttpError(409, 'This room is full.')
+    if (seated.length >= MAX_PLAYERS) throw new HttpError(409, 'This room is full.')
     const [taken] = await q
       .select({ id: players.id })
       .from(players)
@@ -324,6 +334,7 @@ async function joinTx(code: string, name: string, existingToken: string | null) 
         name,
         nameKey,
         tokenHash: hashToken(playerToken),
+        color: nextColor(seated.map((p) => p.color)),
       })
       .returning()
     await touchRoom(q, room)
@@ -1102,6 +1113,7 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
     players: plist.map((p) => ({
       id: p.id,
       name: p.name,
+      color: p.color,
       score: p.score,
       isBot: p.isBot,
       online: p.isBot || now - p.lastSeenAt.getTime() < ONLINE_WINDOW_MS,

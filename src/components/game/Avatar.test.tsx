@@ -1,6 +1,7 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { Avatar } from './Avatar'
+import { Avatar, PlayerChip, PlayerColorsProvider } from './Avatar'
+import { Leaderboard } from './Leaderboard'
 
 const draw = (name: string) =>
   render(<Avatar name={name} />).container.firstElementChild as HTMLElement
@@ -11,8 +12,22 @@ it('shows the first letter of the name', () => {
   expect(draw('').textContent).toBe('?')
 })
 
-it('gives a name one color, however it is typed, and different names different ones', () => {
-  expect(draw('Sam').getAttribute('style')).toBe(draw('sam ').getAttribute('style'))
-  const colors = ['Ann', 'Bob', 'Cat', 'Dan', 'Eve'].map((n) => draw(n).getAttribute('style'))
-  expect(new Set(colors).size).toBeGreaterThan(2)
+it('gives each player one color on every card, and former players none', () => {
+  const player = { score: 0, isBot: false, online: true }
+  const players = [
+    { ...player, id: 'a', name: 'Ann', color: 0 },
+    { ...player, id: 'b', name: 'Bob', color: 1 },
+  ]
+  render(
+    <PlayerColorsProvider players={players}>
+      <Leaderboard players={players} />
+      <PlayerChip name="Bob">chip</PlayerChip>
+      <PlayerChip name="Former player" />
+    </PlayerColorsProvider>,
+  )
+  const [ann, bob] = screen.getAllByRole('listitem').map((li) => li.style.background)
+  expect(ann).not.toBe(bob)
+  expect(screen.getByText('chip').style.background).toBe(bob)
+  const former = screen.getByText('Former player').parentElement!.style.background
+  expect([ann, bob]).not.toContain(former)
 })

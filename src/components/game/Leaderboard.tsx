@@ -3,7 +3,7 @@ import type { PublicPlayer } from '@/lib/types'
 import { beatAt, cn } from '@/lib/utils'
 import { Bot, Crown } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Avatar } from './Avatar'
+import { Avatar, usePlayerCard } from './Avatar'
 
 /**
  * How new points arrive on an animated board: the old scores hold while the results cards land, the
@@ -90,6 +90,7 @@ export function Leaderboard({
       )
     }
   })
+  const card = usePlayerCard()
   return (
     <section aria-label={title} className="card-panel p-4">
       <h2 className={cn('font-display text-primary mb-3', large ? 'text-3xl' : 'text-lg')}>
@@ -107,31 +108,28 @@ export function Leaderboard({
               <li
                 key={p.id}
                 data-id={p.id}
-                style={won > 0 ? { zIndex: 10 + ranked.length - i } : undefined}
+                style={{ ...card(p.name), ...(won > 0 && { zIndex: 10 + ranked.length - i }) }}
                 className={cn(
                   'relative flex items-center gap-3 rounded-md px-3 py-1.5',
-                  p.place === 1 && p.score > 0 ? 'bg-primary/20' : 'bg-black/15',
-                  // Solid, and on top, while sliding past the others.
-                  won > 0 && 'bg-[var(--panel)]',
-                  highlightId === p.id && 'ring-2 ring-primary',
+                  highlightId === p.id && 'ring-3 ring-white ring-offset-2 ring-offset-card',
                   large && 'text-2xl py-2.5',
                 )}
               >
-                <span className="w-7 font-display text-primary tabular-nums">{p.place}</span>
+                <span className="w-7 font-display tabular-nums">{p.place}</span>
                 <Avatar name={p.name} size={large ? 'md' : 'sm'} />
                 <span className="flex-1 truncate font-medium">
                   {p.name}
                   {p.isBot && (
                     <Bot className="inline size-4 ml-1 opacity-70" aria-label="demo bot" />
                   )}
-                  {!p.online && <span className="ml-2 text-xs text-muted-foreground">(away)</span>}
+                  {!p.online && <span className="ml-2 text-xs">(away)</span>}
                 </span>
                 {p.place === 1 && p.score > 0 && !won && (
-                  <Crown className="size-5 text-primary" aria-label="leader" />
+                  <Crown className="size-5" aria-label="leader" />
                 )}
                 {won > 0 && (
                   <span
-                    className="beat absolute right-12 rounded-full bg-primary px-3 font-display text-primary-foreground"
+                    className="beat absolute right-12 rounded-full bg-background px-3 font-display text-primary"
                     style={beatAt(i * 40)}
                     aria-hidden
                   >

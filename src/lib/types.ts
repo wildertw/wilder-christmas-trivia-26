@@ -9,6 +9,8 @@ export interface PlayerTag {
 export interface PublicPlayer {
   id: string
   name: string
+  /** Index into PLAYER_COLORS; no two players in a room share one. */
+  color: number | null
   score: number
   isBot: boolean
   online: boolean

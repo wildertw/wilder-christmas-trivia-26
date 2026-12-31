@@ -19,7 +19,7 @@ all the bluffs.
 2. **TV:** choose **Open TV display** and put that window on the TV. It shows the QR code and the room
    code.
 3. **Players:** scan the QR code (or go to the site and type the code), then type a name. Names are unique
-   in a room. Each phone remembers its player, so a locked screen or a reload reconnects them. On a new
+   in a room, and every player gets their own card color. Each phone remembers its player, so a locked screen or a reload reconnects them. On a new
    phone the host can make a **rejoin link** from the Players list.
 4. The host starts the show. Each round goes **answer → host review → read answers → vote → reveal**.
    - **Answer** and **vote** are timed.

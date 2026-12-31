@@ -2,7 +2,7 @@ import { ballotLetter } from '@/lib/game-logic'
 import type { PublicRound } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { CheckCircle2, Users } from 'lucide-react'
-import { Avatar, PlayerChip } from './Avatar'
+import { PlayerChip } from './Avatar'
 
 const REASON_LABEL = {
   correct_answer: 'knew it',
@@ -77,14 +77,7 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
                 <>
                   <span>Bluff by</span>
                   {o.authorTags.length
-                    ? o.authorTags.map((t) => (
-                        <PlayerChip
-                          key={t.id}
-
-                          name={t.name}
-                          className="text-foreground"
-                        />
-                      ))
+                    ? o.authorTags.map((t) => <PlayerChip key={t.id} name={t.name} />)
                     : 'unknown'}
                 </>
               )}
@@ -112,15 +105,13 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
           </h3>
           <ul className="flex flex-wrap gap-2">
             {r.awards.map((a) => (
-              <li
-                key={a.playerId}
-                className="inline-flex items-center gap-1.5 rounded-full bg-black/25 py-1 pl-1 pr-3 text-sm"
-              >
-                <Avatar name={a.name} size="xs" />
-                <strong>{a.name}</strong> +{a.points}{' '}
-                <span className="text-muted-foreground">
-                  ({a.reasons.map((x) => REASON_LABEL[x.reason]).join(', ')})
-                </span>
+              <li key={a.playerId}>
+                <PlayerChip name={a.name} className="py-1 pl-1 pr-3 text-sm">
+                  <span>
+                    <strong>+{a.points}</strong> (
+                    {a.reasons.map((x) => REASON_LABEL[x.reason]).join(', ')})
+                  </span>
+                </PlayerChip>
               </li>
             ))}
           </ul>
