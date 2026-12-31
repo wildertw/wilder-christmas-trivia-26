@@ -42,9 +42,6 @@
 .lobby-show h1 {
   font-size: min(7.4vw, 14svh, 180px);
 }
-.lobby-show > div:first-child > p:first-child {
-  font-size: min(1.75vw, 3.4svh);
-}
 .lobby-show > div:first-child > p:last-child {
   font-size: min(3.3vw, 6svh);
 }
@@ -70,15 +67,8 @@
   height: 2.35em;
   font-size: inherit;
 }
-.lobby-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding-block: 0.2rem;
-}
-.lobby-foot {
-  min-width: 0;
+.lobby-full {
+  justify-self: center;
 }
 @media (max-width: 759px) and (orientation: portrait) {
   .tv-lobby {
@@ -109,9 +99,6 @@
   .lobby-show h1 {
     font-size: 10.9vw;
   }
-  .lobby-show > div:first-child > p:first-child {
-    font-size: 2.75vw;
-  }
   .lobby-show > div:first-child > p:last-child {
     font-size: 4vw;
   }
@@ -121,12 +108,6 @@
   }
   .lobby-show li {
     font-size: clamp(10px, 3.1vw, 16px);
-  }
-  .lobby-foot {
-    width: 100%;
-  }
-  .lobby-foot .wd-lobby {
-    height: min(18vw, 10svh);
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
@@ -143,21 +124,12 @@
     gap: 1svh;
     padding: 2svh 1vw;
   }
-  .lobby-controls {
-    padding: 0;
-  }
-  .lobby-controls button {
+  .lobby-full {
     font-size: 12px;
     height: 27px;
   }
-  .lobby-foot .wd-lobby {
-    height: 19svh;
-  }
 }
 
-.tv-finale .marquee > div {
-  flex-wrap: wrap;
-}
 .tv-finale [aria-label='Podium'] > div {
   width: min(26%, 112px);
 }
@@ -216,18 +188,6 @@
   .tv-finale .marquee > p.font-display.gold-text {
     font-size: min(6.6svh, 5vw);
   }
-  .tv-finale .marquee > div {
-    margin-top: 1svh;
-  }
-  .tv-finale .marquee > div > span {
-    width: 8svh;
-    height: 8svh;
-  }
-  .tv-finale .cast-window.standings {
-    height: 15.2svh;
-    /* Headroom: the champion stands taller than the rest, and jumps. */
-    margin-top: 4.2svh;
-  }
   .tv-finale [aria-label='Podium'] > div > span {
     width: 5.5svh;
     height: 5.5svh;
@@ -244,29 +204,5 @@
   }
   .tv-finale [aria-label='Podium'] > div > div.h-20 {
     height: 5svh;
-  }
-}
-
-/* Results: the answers come first. The cast fills the height they leave (up to 165px) and steps
-   off when there is no room, so it never pushes the board off the bottom of the TV. */
-.tv-results-cast {
-  flex: 1 1 0;
-  min-height: 0;
-  max-height: 165px;
-  margin-block: 0;
-  container-type: size;
-}
-.tv-results-cast .cast-window.standings {
-  height: 100%;
-}
-@container (max-height: 59px) {
-  .tv-results-cast .cast-window.standings {
-    display: none;
-  }
-}
-@media (max-width: 1023px) {
-  .tv-results-cast {
-    flex: none;
-    height: 110px;
   }
 }

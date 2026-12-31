@@ -6,9 +6,9 @@ import { NotFoundPage } from '@/components/error-pages'
 
 import '../styles.css'
 
-const siteName = 'Wilderdash 2026'
+const siteName = 'Wilderdash'
 const siteDescription =
-  'The Wilder family’s retro Christmas bluffing game show. Join from your phone, fake the facts, spot the truth and win the 2026 crown.'
+  'A retro bluffing game show for the whole room. Join from your phone, fake the facts, spot the truth and win the crown.'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -35,7 +35,7 @@ export const Route = createRootRoute({
         property: 'og:description',
         content: siteDescription,
       },
-      { name: 'theme-color', content: '#5a1410' },
+      { name: 'theme-color', content: '#0d1530' },
       {
         property: 'og:type',
         content: 'website',

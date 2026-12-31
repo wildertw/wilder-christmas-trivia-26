@@ -16,8 +16,6 @@ import {
   CATEGORIES,
   HOST_STEPS,
   PHASES,
-  PROFILES,
-  isReservedProfileName,
   ballotVisible,
   buildBallotDrafts,
   computeRoundScores,
@@ -30,7 +28,6 @@ import {
   shuffle,
   type Category,
   type Phase,
-  type ProfileKey,
 } from '@/lib/game-logic'
 import { buildGameRecord, type GameRecord, type GameRecords } from '@/lib/game-record'
 import type { BankQuestion, GameState, HostState, PublicRound, RoundAward } from '@/lib/types'
@@ -79,11 +76,7 @@ export const createRoomSchema = z.object({
   voteSeconds: z.number().int().min(10).max(180).optional().default(30),
 })
 
-/** Join either by claiming a family profile, or as a guest with a typed name. */
-export const joinSchema = z.union([
-  z.object({ profile: z.enum(PROFILES) }),
-  z.object({ name: cleanText(24) }),
-])
+export const joinSchema = z.object({ name: cleanText(24) })
 export const submitSchema = z.object({
   text: cleanText(140),
   title: cleanText(60).optional(),
@@ -257,7 +250,7 @@ export async function createRoom(input: z.infer<typeof createRoomSchema>) {
 }
 
 async function insertDemoBots(q: Q, room: Room) {
-  const names = ['Demo Elf Jingle', 'Demo Elf Tinsel', 'Demo Elf Sprocket']
+  const names = ['Demo Bot Gizmo', 'Demo Bot Widget', 'Demo Bot Sprocket']
   await q
     .insert(players)
     .values(
@@ -282,58 +275,29 @@ function isUniqueViolation(err: unknown): boolean {
 }
 
 export async function joinRoom(code: string, rawBody: unknown, existingToken: string | null) {
-  const body = parse(joinSchema, rawBody)
-  const profile: ProfileKey | null = 'profile' in body ? body.profile : null
-  const name = profile ?? ('name' in body ? body.name : '')
+  const { name } = parse(joinSchema, rawBody)
   try {
-    return await joinTx(code, name, profile, existingToken)
+    return await joinTx(code, name, existingToken)
   } catch (err) {
-    // Two phones racing for the same profile: the room lock serializes them, and the unique
-    // key on (room_id, profile_key) is the last line of defence.
+    // Two phones racing for the same name: the room lock serializes them, and the unique
+    // key on (room_id, name_key) is the last line of defence.
     if (!(err instanceof HttpError) && isUniqueViolation(err)) {
-      throw new HttpError(
-        409,
-        profile ? `${profile} was just claimed on another phone.` : 'That name is already playing.',
-      )
+      throw new HttpError(409, 'That name is already playing.')
     }
     throw err
   }
 }
 
-async function joinTx(
-  code: string,
-  name: string,
-  profile: ProfileKey | null,
-  existingToken: string | null,
-) {
+async function joinTx(code: string, name: string, existingToken: string | null) {
   return tx(async (q) => {
     const room = await findRoom(q, code, true)
     const existing = await findPlayer(q, room, existingToken)
-    // Secure reconnect: a valid token always returns the same player (no second claim).
+    // Secure reconnect: a valid token always returns the same player (no second seat).
     if (existing) {
       return {
         playerId: existing.id,
         playerToken: existingToken!,
         name: existing.name,
-        profile: (existing.profileKey as ProfileKey | null) ?? null,
-      }
-    }
-    if (!profile && isReservedProfileName(name)) {
-      throw new HttpError(
-        409,
-        `“${name}” is a family profile — tap their portrait instead, or add a last initial.`,
-      )
-    }
-    if (profile) {
-      const [claimed] = await q
-        .select({ id: players.id })
-        .from(players)
-        .where(and(eq(players.roomId, room.id), eq(players.profileKey, profile)))
-      if (claimed) {
-        throw new HttpError(
-          409,
-          `${profile} is already playing in this room. If that’s you on a new phone, ask the host for a rejoin link.`,
-        )
       }
     }
     const nameKey = name.toLowerCase()
@@ -359,12 +323,11 @@ async function joinTx(
         roomId: room.id,
         name,
         nameKey,
-        profileKey: profile,
         tokenHash: hashToken(playerToken),
       })
       .returning()
     await touchRoom(q, room)
-    return { playerId: p.id, playerToken, name: p.name, profile }
+    return { playerId: p.id, playerToken, name: p.name }
   })
 }
 
@@ -999,7 +962,6 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
     .where(eq(players.roomId, room.id))
     .orderBy(asc(players.joinedAt))
   const nameOf = new Map(plist.map((p) => [p.id, p.name]))
-  const profileOf = new Map(plist.map((p) => [p.id, (p.profileKey as ProfileKey | null) ?? null]))
   const round = await currentRound(q, room)
 
   let pubRound: PublicRound | null = null
@@ -1038,7 +1000,6 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
         const a = byPlayer.get(e.playerId) ?? {
           playerId: e.playerId,
           name: nameOf.get(e.playerId) ?? 'Former player',
-          profile: profileOf.get(e.playerId) ?? null,
           points: 0,
           reasons: [],
         }
@@ -1053,7 +1014,6 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
       const tag = (id: string) => ({
         id,
         name: nameOf.get(id) ?? 'Former player',
-        profile: profileOf.get(id) ?? null,
       })
       reveal = {
         startedAt: round.scoredAt ? round.scoredAt.toISOString() : null,
@@ -1106,7 +1066,6 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
       meExtra = {
         id: me.id,
         name: me.name,
-        profile: (me.profileKey as ProfileKey | null) ?? null,
         score: me.score,
         submission: mySub?.text ?? null,
         isCorrect,
@@ -1120,7 +1079,6 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
     meExtra = {
       id: me.id,
       name: me.name,
-      profile: (me.profileKey as ProfileKey | null) ?? null,
       score: me.score,
       submission: null,
       isCorrect: false,
@@ -1144,7 +1102,6 @@ async function buildState(q: Q, room: Room, me: Player | null): Promise<GameStat
     players: plist.map((p) => ({
       id: p.id,
       name: p.name,
-      profile: (p.profileKey as ProfileKey | null) ?? null,
       score: p.score,
       isBot: p.isBot,
       online: p.isBot || now - p.lastSeenAt.getTime() < ONLINE_WINDOW_MS,
@@ -1187,7 +1144,6 @@ export async function getHostState(code: string, token: string | null): Promise<
         id: submissions.id,
         playerId: submissions.playerId,
         playerName: players.name,
-        playerProfile: players.profileKey,
         text: submissions.text,
         isCorrect: submissions.isCorrect,
         autoMatch: submissions.autoMatch,
@@ -1198,14 +1154,12 @@ export async function getHostState(code: string, token: string | null): Promise<
       .orderBy(asc(submissions.createdAt))
     subs = rows.map((r) => ({
       ...r,
-      playerProfile: (r.playerProfile as ProfileKey | null) ?? null,
     }))
   }
   // Host-only answer key for the locked ballot. The host UI keeps it hidden unless asked.
   let ballotKey: HostState['host']['ballotKey'] = null
   if (round && ballotVisible(round.phase as Phase)) {
     const nameOf = new Map(base.players.map((p) => [p.id, p.name]))
-    const profileOf = new Map(base.players.map((p) => [p.id, p.profile]))
     const opts = await db
       .select()
       .from(ballotOptions)
@@ -1218,7 +1172,6 @@ export async function getHostState(code: string, token: string | null): Promise<
       authorTags: o.authorIds.map((id) => ({
         id,
         name: nameOf.get(id) ?? 'Former player',
-        profile: profileOf.get(id) ?? null,
       })),
     }))
   }

@@ -22,7 +22,7 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
     <div className="space-y-4">
       <div className="answer-card p-4 pop-in">
         <p className="text-xs font-bold uppercase tracking-widest opacity-70">The real answer</p>
-        {/* A crowded TV board uses a smaller answer, which leaves room for the family above it. */}
+        {/* A crowded TV board uses a smaller answer, so the whole board fits. */}
         <p
           className={cn(
             'font-display',
@@ -35,7 +35,7 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
           <div className="mt-2 flex flex-wrap items-center gap-1.5 font-medium">
             <span>Knew it outright:</span>
             {r.correctTags.map((t) => (
-              <PlayerChip key={t.id} profile={t.profile} name={t.name} />
+              <PlayerChip key={t.id} name={t.name} />
             ))}
           </div>
         )}
@@ -80,7 +80,7 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
                     ? o.authorTags.map((t) => (
                         <PlayerChip
                           key={t.id}
-                          profile={t.profile}
+
                           name={t.name}
                           className="text-foreground"
                         />
@@ -95,7 +95,7 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
                 <>
                   <span>Picked by</span>
                   {o.voterTags.map((t) => (
-                    <PlayerChip key={t.id} profile={t.profile} name={t.name} />
+                    <PlayerChip key={t.id} name={t.name} />
                   ))}
                 </>
               ) : (
@@ -116,7 +116,7 @@ export function RevealBoard({ round, large }: { round: PublicRound; large?: bool
                 key={a.playerId}
                 className="inline-flex items-center gap-1.5 rounded-full bg-black/25 py-1 pl-1 pr-3 text-sm"
               >
-                <Avatar profile={a.profile} name={a.name} size="xs" />
+                <Avatar name={a.name} size="xs" />
                 <strong>{a.name}</strong> +{a.points}{' '}
                 <span className="text-muted-foreground">
                   ({a.reasons.map((x) => REASON_LABEL[x.reason]).join(', ')})

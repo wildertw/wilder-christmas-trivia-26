@@ -9,7 +9,7 @@ export const CATEGORIES = [
   'Bizarre Movies',
   'Strange Initials',
   'Ridiculous History',
-  'Christmas Oddities',
+  'Curious Oddities',
   'Mystery Movie Posters',
 ] as const
 export type Category = (typeof CATEGORIES)[number]
@@ -19,9 +19,8 @@ export const CATEGORY_PROMPT: Record<Category, string> = {
   'Peculiar People': 'Who was this person?',
   'Bizarre Movies': 'What is this movie about?',
   'Strange Initials': 'What do these initials stand for?',
-  'Mystery Movie Posters':
-    'What is the name of this Christmas movie, and what is its basic storyline?',
-  'Christmas Oddities': 'What is it?',
+  'Mystery Movie Posters': 'What is the name of this movie, and what is its basic storyline?',
+  'Curious Oddities': 'What is it?',
   'Ridiculous History': 'What happened?',
 }
 
@@ -274,52 +273,4 @@ export function rankPlayers<T extends { score: number; name: string }>(
 /** Everyone in 1st to 3rd place. Ties share a place, so this can be more than three people. */
 export function podium<T extends { place: number }>(ranked: T[]): T[] {
   return ranked.filter((p) => p.place <= 3)
-}
-
-/**
- * The families, each in the order of its portrait sheet (row-major, see `sheet`). A profile can be
- * claimed by at most one player per room (enforced server-side), and names are unique across families.
- */
-export const FAMILIES = [
-  {
-    key: 'wilder',
-    title: 'The Wilders',
-    sheet: { cols: 3, rows: 3 },
-    members: ['Ashley', 'Trey', 'Harriett', 'Richard', 'Jamie', 'Jimmy', 'Ben', 'Autumn', 'Parker'],
-  },
-  {
-    key: 'fletcher',
-    title: 'The Fletchers',
-    sheet: { cols: 3, rows: 1 },
-    members: ['Heather', 'Christian', 'Steve'],
-  },
-] as const
-export type FamilyKey = (typeof FAMILIES)[number]['key']
-export type ProfileKey = (typeof FAMILIES)[number]['members'][number]
-
-/** Everyone who can be claimed, family by family. */
-export const PROFILES = [...FAMILIES[0].members, ...FAMILIES[1].members] as const
-
-export function familyOf(profile: ProfileKey) {
-  return FAMILIES.find((f) => (f.members as readonly ProfileKey[]).includes(profile))!
-}
-
-export function isProfileKey(v: unknown): v is ProfileKey {
-  return typeof v === 'string' && (PROFILES as readonly string[]).includes(v)
-}
-
-/** CSS background-size and position that show a profile's tile of its family's sheet. */
-export function profileTile(profile: ProfileKey): { size: string; position: string } {
-  const { members, sheet } = familyOf(profile)
-  const i = (members as readonly ProfileKey[]).indexOf(profile)
-  const at = (n: number, count: number) => (count > 1 ? (n / (count - 1)) * 100 : 0)
-  const x = at(i % sheet.cols, sheet.cols)
-  const y = at(Math.floor(i / sheet.cols), sheet.rows)
-  return { size: `${sheet.cols * 100}% ${sheet.rows * 100}%`, position: `${x}% ${y}%` }
-}
-
-/** True if a free-typed guest name would impersonate a family profile. */
-export function isReservedProfileName(name: string): boolean {
-  const n = name.trim().toLowerCase()
-  return PROFILES.some((p) => p.toLowerCase() === n)
 }

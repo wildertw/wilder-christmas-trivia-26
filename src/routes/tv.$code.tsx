@@ -1,10 +1,6 @@
-import { PageCast, LoadingCast } from '@/components/game/show/PageCast'
-import { FinalCast } from '@/components/game/show/TvCast'
-import { championNamedAt, finaleBeats, podiumOrder } from '@/components/game/show/finale'
 import { createFileRoute } from '@tanstack/react-router'
 import { Check, Maximize, Trophy } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
-import '@/components/game/show/lobby.css'
+import '@/components/game/tv.css'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
@@ -12,6 +8,7 @@ import { Confetti } from '@/components/game/Confetti'
 import { Countdown } from '@/components/game/Countdown'
 import { GameRecap } from '@/components/game/GameRecap'
 import { Leaderboard } from '@/components/game/Leaderboard'
+import { Loading } from '@/components/game/Loading'
 import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RevealShow } from '@/components/game/RevealShow'
@@ -19,18 +16,14 @@ import { RoundHeader } from '@/components/game/RoundHeader'
 import { Bulbs, DemoBanner, ShowTitle } from '@/components/game/ShowTitle'
 import { useJoinUrl, useRoomPoll } from '@/lib/api'
 import { useCredits } from '@/lib/credits'
+import { championNamedAt, finaleBeats, podiumOrder } from '@/lib/finale'
 import { podium, rankPlayers } from '@/lib/game-logic'
 import { scoresBeforeRound, useRevealShow } from '@/lib/reveal-show'
 import type { GameState } from '@/lib/types'
 import { beatAt, cn } from '@/lib/utils'
 
-const CharacterIntro = lazy(() => import('@/components/game/show/CharacterIntro'))
-const ScoreCast = lazy(() =>
-  import('@/components/game/show/TvCast').then((m) => ({ default: m.ScoreCast })),
-)
-
 export const Route = createFileRoute('/tv/$code')({
-  head: () => ({ meta: [{ title: 'TV | Wilderdash 2026' }] }),
+  head: () => ({ meta: [{ title: 'TV | Wilderdash' }] }),
   component: TvPage,
 })
 
@@ -44,7 +37,6 @@ function TvPage() {
   if (error?.status === 404) {
     return (
       <Center>
-        <PageCast story="glasses" who="Richard" />
         <p className="font-display text-4xl text-primary">Room {code} not found</p>
       </Center>
     )
@@ -54,7 +46,7 @@ function TvPage() {
       <Center>
         <div>
           <ShowTitle size="lg" />
-          <LoadingCast caption="Setting up the TV…" />
+          <Loading caption="Setting up the TV…" />
         </div>
       </Center>
     )
@@ -69,7 +61,6 @@ function TvPage() {
   const inLobby = room.status === 'lobby' || !round
   // During the staged reveal, hold this round's points back so the leaderboard doesn't spoil it.
   const showing = !!show && !show.done && room.status === 'playing'
-  // On the results board the cast stretches into whatever height the answers leave free.
   const results = round?.phase === 'reveal' && room.status === 'playing' && !showing
   const boardPlayers =
     showing && round?.reveal ? scoresBeforeRound(state.players, round.reveal.awards) : state.players
@@ -164,14 +155,7 @@ function TvPage() {
                 (showing && show ? (
                   <RevealShow round={round} show={show} />
                 ) : (
-                  <>
-                    <div className="tv-results-cast">
-                      <Suspense fallback={null}>
-                        <ScoreCast key={round.number} round={round} players={state.players} />
-                      </Suspense>
-                    </div>
-                    <RevealBoard round={round} large />
-                  </>
+                  <RevealBoard round={round} large />
                 ))}
             </div>
           )}
@@ -237,9 +221,8 @@ function Center({ children }: { children: React.ReactNode }) {
 }
 
 function Lobby({ state, url }: { state: GameState; url: string }) {
-  const [intro, setIntro] = useState(false)
   return (
-    <div className="tv-lobby" data-wilder-zone="">
+    <div className="tv-lobby">
       <div className="lobby-ticket">
         <div className="marquee p-6 flex flex-col items-center gap-3">
           <QrCode value={url} size={300} label={`QR code to join room ${state.room.code}`} />
@@ -257,9 +240,9 @@ function Lobby({ state, url }: { state: GameState; url: string }) {
           {state.players.map((p) => (
             <li
               key={p.id}
-              className="pop-in inline-flex items-center gap-3 rounded-full bg-secondary py-1.5 pl-1.5 pr-5 text-2xl font-semibold shadow-[0_3px_0_var(--red-deep)]"
+              className="pop-in inline-flex items-center gap-3 rounded-full bg-secondary py-1.5 pl-1.5 pr-5 text-2xl font-semibold shadow-[0_3px_0_var(--shade)]"
             >
-              <Avatar profile={p.profile} name={p.name} size="lg" />
+              <Avatar name={p.name} size="lg" />
               {p.name}
             </li>
           ))}
@@ -274,34 +257,7 @@ function Lobby({ state, url }: { state: GameState; url: string }) {
           </p>
         )}
       </div>
-      <div className="lobby-foot">
-        <Suspense fallback={null}>
-          {intro ? (
-            <CharacterIntro onDone={() => setIntro(false)} />
-          ) : (
-            <PageCast
-              className="tv-parade"
-              size="company"
-              rotate
-              spotlight="always"
-              story="dance"
-              who="Trey"
-              greeting={state.players.map((p) => p.profile ?? '').join('|')}
-            />
-          )}
-        </Suspense>
-        <div className="lobby-controls">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="motion-reduce:hidden"
-            onClick={() => setIntro(true)}
-          >
-            Play intro
-          </Button>
-          <FullScreenButton />
-        </div>
-      </div>
+      <FullScreenButton className="lobby-full" />
     </div>
   )
 }
@@ -335,7 +291,7 @@ function WhoIsDone({
                 : 'border-border opacity-70',
             )}
           >
-            <Avatar profile={p.profile} name={p.name} size="md" />
+            <Avatar name={p.name} size="md" />
             {done.has(p.id) && <Check className="inline size-5" aria-label="done" />}
             {p.name}
           </li>
@@ -349,7 +305,7 @@ function Finale({ state }: { state: GameState }) {
   const ranked = rankPlayers(state.players)
   const winners = ranked.filter((p) => p.place === 1)
   const steps = podium(ranked)
-  // Third place rises first; the name lands last, and the family and the confetti go off with it.
+  // Third place rises first; the name lands last, and the confetti goes off with it.
   const places = steps.map((p) => p.place)
   const { at, nameMs } = finaleBeats(places)
   const order = podiumOrder(places)
@@ -361,21 +317,8 @@ function Finale({ state }: { state: GameState }) {
         <div className="marquee p-10 pop-in">
           <Trophy className="mx-auto size-20 text-primary" aria-hidden />
           <p className="text-2xl mt-2 uppercase tracking-widest">
-            {winners.length > 1 ? 'Our 2026 co-champions' : 'Your 2026 champion'}
+            {winners.length > 1 ? 'Our co-champions' : 'Your champion'}
           </p>
-          {winners.some((w) => w.profile) && (
-            <div className="slam mt-4 flex justify-center gap-4" style={beatAt(nameMs)}>
-              {winners.map((w) => (
-                <Avatar
-                  key={w.id}
-                  profile={w.profile}
-                  name={w.name}
-                  size="xl"
-                  className="size-32 ring-4"
-                />
-              ))}
-            </div>
-          )}
           <p
             className="slam font-display gold-text text-6xl md:text-8xl mt-2"
             style={beatAt(nameMs)}
@@ -385,7 +328,6 @@ function Finale({ state }: { state: GameState }) {
           <p className="beat font-display text-3xl mt-3" style={beatAt(nameMs + 350)}>
             {winners[0]?.score ?? 0} points
           </p>
-          <FinalCast players={state.players} />
         </div>
         {/* Clipped, so each column rises out of the floor. */}
         <div
@@ -398,7 +340,7 @@ function Finale({ state }: { state: GameState }) {
               className="rise min-w-0 text-center flex flex-col items-center"
               style={{ ...beatAt(at(p.place)), order: order[i] }}
             >
-              <Avatar profile={p.profile} name={p.name} size="lg" />
+              <Avatar name={p.name} size="lg" />
               <p className="max-w-full truncate text-xl font-semibold mt-1">{p.name}</p>
               <div
                 className={cn(

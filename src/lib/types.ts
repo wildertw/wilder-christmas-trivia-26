@@ -1,16 +1,14 @@
-import type { Category, Phase, ProfileKey, ScoreReason } from './game-logic'
+import type { Category, Phase, ScoreReason } from './game-logic'
 
-/** A public identity: name plus the claimed family profile (null for guests and bots). */
+/** A public identity. */
 export interface PlayerTag {
   id: string
   name: string
-  profile: ProfileKey | null
 }
 
 export interface PublicPlayer {
   id: string
   name: string
-  profile: ProfileKey | null
   score: number
   isBot: boolean
   online: boolean
@@ -34,7 +32,6 @@ export interface RevealOption {
 export interface RoundAward {
   playerId: string
   name: string
-  profile: ProfileKey | null
   points: number
   reasons: { reason: ScoreReason; points: number }[]
 }
@@ -87,7 +84,6 @@ export interface GameState {
   me: {
     id: string
     name: string
-    profile: ProfileKey | null
     score: number
     submission: string | null
     isCorrect: boolean
@@ -117,7 +113,6 @@ export interface HostState extends GameState {
       id: string
       playerId: string
       playerName: string
-      playerProfile: ProfileKey | null
       text: string
       isCorrect: boolean
       autoMatch: boolean

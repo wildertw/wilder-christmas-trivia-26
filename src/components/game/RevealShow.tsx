@@ -15,7 +15,7 @@ function BigTag({ tag, at }: { tag: PlayerTag; at: number }) {
       style={beatAt(at)}
       className="beat inline-flex items-center gap-4 rounded-full bg-black/25 py-1.5 pl-1.5 pr-6 text-4xl font-semibold"
     >
-      <Avatar profile={tag.profile} name={tag.name} size="xl" className="size-20" />
+      <Avatar name={tag.name} size="xl" className="size-20" />
       {tag.name}
     </li>
   )
@@ -186,7 +186,7 @@ export function RevealShow({ round, show }: { round: PublicRound; show: RevealSh
               )}
             </div>
           </div>
-          <div className="fade-beat red-ring" style={beatAt(verdictMs + 160)} aria-hidden />
+          <div className="fade-beat miss-ring" style={beatAt(verdictMs + 160)} aria-hidden />
         </div>
       )
     }

@@ -59,16 +59,12 @@ export const players = pgTable(
     nameKey: text('name_key').notNull(),
     tokenHash: text('token_hash').notNull(),
     isBot: boolean('is_bot').notNull().default(false),
-    /** Claimed family profile (see PROFILES), or NULL for guests and demo bots. */
-    profileKey: text('profile_key'),
     score: integer().notNull().default(0),
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique('players_room_name_uq').on(t.roomId, t.nameKey),
-    // One claim per profile per room. NULLs (guests) never conflict.
-    unique('players_room_profile_uq').on(t.roomId, t.profileKey),
     index('players_token_idx').on(t.tokenHash),
   ],
 )

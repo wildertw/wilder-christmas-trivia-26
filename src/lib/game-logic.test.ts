@@ -29,7 +29,7 @@ describe('rounds', () => {
   it('cycles the categories and doubles the final', () => {
     expect(categoryForRound(1)).toBe('Weird Words')
     expect(categoryForRound(5)).toBe('Ridiculous History')
-    expect(categoryForRound(6)).toBe('Christmas Oddities')
+    expect(categoryForRound(6)).toBe('Curious Oddities')
     expect(categoryForRound(7)).toBe('Mystery Movie Posters')
     expect(categoryForRound(8)).toBe('Weird Words')
     expect(multiplierForRound(15, 15)).toBe(2)

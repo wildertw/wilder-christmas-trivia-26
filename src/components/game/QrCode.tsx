@@ -17,7 +17,7 @@ export function QrCode({
       type: 'svg',
       margin: 1,
       errorCorrectionLevel: 'M',
-      color: { dark: '#3a0d0a', light: '#fdf6e3' },
+      color: { dark: '#101a3d', light: '#fdf6e3' },
     })
       .then((s) => alive && setSvg(s))
       .catch(() => alive && setSvg(null))

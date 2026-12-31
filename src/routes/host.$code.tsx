@@ -1,5 +1,3 @@
-import { Corner, PageCast, LoadingCast } from '@/components/game/show/PageCast'
-import { ScoreCast, FinalCast } from '@/components/game/show/TvCast'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -54,6 +52,7 @@ import { Avatar } from '@/components/game/Avatar'
 import { BallotBoard } from '@/components/game/BallotBoard'
 import { Countdown } from '@/components/game/Countdown'
 import { GameRecap } from '@/components/game/GameRecap'
+import { Loading } from '@/components/game/Loading'
 import { QrCode } from '@/components/game/QrCode'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader, phaseLabel } from '@/components/game/RoundHeader'
@@ -66,7 +65,7 @@ import { cn, saveFile } from '@/lib/utils'
 
 export const Route = createFileRoute('/host/$code')({
   head: () => ({
-    meta: [{ title: 'Host | Wilderdash 2026' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Host | Wilderdash' }, { name: 'robots', content: 'noindex' }],
   }),
   component: HostPage,
 })
@@ -92,7 +91,7 @@ function HostPage() {
     { hostToken: token },
   )
 
-  if (!ready) return <LoadingCast caption="Opening the host console…" />
+  if (!ready) return <Loading caption="Opening the host console…" />
   if (!token || error?.status === 401) {
     return (
       <TokenGate
@@ -108,7 +107,6 @@ function HostPage() {
   if (error?.status === 404) {
     return (
       <main className="mx-auto max-w-reading p-6 text-center">
-        <PageCast story="peek" who="Ashley" />
         <p className="font-display text-2xl text-primary">Room {code} not found</p>
         <Button asChild className="mt-4">
           <Link to="/">Back to start</Link>
@@ -119,7 +117,7 @@ function HostPage() {
   if (!state) {
     return (
       <main className="p-6">
-        <LoadingCast caption="Opening the host console…" />
+        <Loading caption="Opening the host console…" />
       </main>
     )
   }
@@ -218,7 +216,7 @@ function TokenGate({
         }}
       >
         <h1 className="font-display text-2xl text-primary flex items-center gap-2">
-          <Corner who="Richard" /> Host key needed for {code}
+          <KeyRound aria-hidden /> Host key needed for {code}
         </h1>
         <p className="text-muted-foreground text-sm">
           {invalid
@@ -363,7 +361,6 @@ function GameTab({
 
         {room.status === 'finished' && (
           <div className="marquee p-6 space-y-4 text-center">
-            <FinalCast players={state.players} />
             <p className="font-display text-3xl text-primary">Game over!</p>
             <p className="text-muted-foreground">The TV is showing the champion and podium.</p>
             <div className="flex flex-wrap justify-center gap-3">
@@ -541,7 +538,7 @@ function GameTab({
                                   {k.authorTags.length
                                     ? k.authorTags.map((t) => (
                                         <span key={t.id} className="inline-flex items-center gap-1">
-                                          <Avatar profile={t.profile} name={t.name} size="xs" />
+                                          <Avatar name={t.name} size="xs" />
                                           {t.name}
                                         </span>
                                       ))
@@ -571,9 +568,6 @@ function GameTab({
             {round.phase === 'reveal' && (
               <>
                 <RevealBoard round={round} />
-                {(!show || show.done) && (
-                  <ScoreCast key={round.number} round={round} players={state.players} />
-                )}
               </>
             )}
 
@@ -640,20 +634,11 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
       const saved = await run({ action: 'settings', settings: pickedSettings })
       if (saved === null) return
     }
-    await run({ action: 'start' }, 'Lights, camera, Christmas!')
+    await run({ action: 'start' }, 'Lights, camera, bluff!')
   }
   return (
     <div className="marquee p-6 space-y-5">
       <div>
-        <PageCast
-          size="company"
-          className="host-cast"
-          story="snooze"
-          who="Richard"
-          rotate
-          spotlight="tap"
-          greeting={state.players.map((p) => p.profile ?? '').join('|')}
-        />
         <h2 className="font-display text-2xl text-primary">Waiting in the green room</h2>
         <p className="text-muted-foreground">
           {state.players.length} player{state.players.length === 1 ? '' : 's'} joined. Put the TV
@@ -723,7 +708,7 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
           ? 'Your lineup sets the round count.'
           : host.plan.mode === 'choice'
             ? 'Pick each question before its round.'
-            : 'Questions rotate through seven categories.'}{' '}
+            : 'Questions rotate through the categories.'}{' '}
         You have {host.bankCount} questions in the bank.
       </p>
       <div className="flex flex-wrap gap-2">
@@ -743,10 +728,16 @@ function LobbyPanel({ state, run, busy }: { state: HostState; run: Run; busy: bo
             onClick={() => run({ action: 'addDemoPlayers' })}
             disabled={busy}
           >
-            <Bot aria-hidden /> Add demo elves
+            <Bot aria-hidden /> Add demo players
           </Button>
         )}
       </div>
+      {host.plan.mode === 'random' && host.bankCount < total && (
+        <p className="text-sm text-primary" role="status">
+          The bank only has {host.bankCount} questions, so the game would end after round{' '}
+          {host.bankCount}. Add more, or set fewer rounds.
+        </p>
+      )}
       {state.players.length < 2 && (
         <p className="text-sm text-muted-foreground">
           Need at least 2 players to start
@@ -786,7 +777,7 @@ function SubmissionReview({ state, run, busy }: { state: HostState; run: Run; bu
                 s.isCorrect ? 'bg-primary/20 ring-1 ring-primary' : 'bg-black/20',
               )}
             >
-              <Avatar profile={s.playerProfile} name={s.playerName} size="sm" />
+              <Avatar name={s.playerName} size="sm" />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold break-words">{s.text}</p>
                 <p className="text-xs text-muted-foreground">
@@ -848,12 +839,9 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
               className={cn('size-2 rounded-full', p.online ? 'bg-accent' : 'bg-muted-foreground')}
               aria-label={p.online ? 'online' : 'away'}
             />
-            <Avatar profile={p.profile} name={p.name} size="sm" />
+            <Avatar name={p.name} size="sm" />
             <span className="flex-1 truncate">
               {p.name}
-              {!p.profile && !p.isBot && (
-                <span className="ml-1 text-xs text-muted-foreground">guest</span>
-              )}
               {p.isBot && <Bot className="inline size-3.5 ml-1" aria-label="demo bot" />}
             </span>
             {started && (
@@ -947,8 +935,8 @@ function PlayersPanel({ state, code, run }: { state: HostState; code: string; ru
           <DialogHeader>
             <DialogTitle>Remove {remove?.name}?</DialogTitle>
             <DialogDescription>
-              Their answers, votes and points are removed from this game. Their portrait is freed
-              up, so they (or someone else) can claim it again.
+              Their answers, votes and points are removed from this game. Their name is freed up, so
+              they (or someone else) can join with it again.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -982,7 +970,6 @@ function RoomTab({ code, token }: { code: string; token: string | null }) {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="card-panel p-5 flex flex-col items-center gap-3 text-center">
-        <PageCast size="pair" who="Jamie" story="snow" loop />
         <h2 className="font-display text-primary text-xl">Players join here</h2>
         <QrCode value={url} size={220} label={`QR code to join room ${code}`} />
         <p className="font-display text-4xl tracking-[0.2em] text-primary">{code}</p>
@@ -1182,7 +1169,7 @@ function BankTab({
   function exportBank() {
     if (!items) return
     const file = {
-      app: 'wilder-christmas-balderdash',
+      app: 'wilderdash',
       version: 1,
       room: code,
       exportedAt: new Date().toISOString(),
@@ -1258,7 +1245,7 @@ function BankTab({
         </div>
         <p className="text-sm">
           {plan.mode === 'random'
-            ? 'The game draws unused questions across all seven categories.'
+            ? 'The game draws unused questions across all the categories.'
             : plan.mode === 'choice'
               ? 'Pick the first question here. After each reveal, choose the next one from Game.'
               : 'Check up to 30 questions. Use the arrows to arrange them. The last round is worth double.'}{' '}
@@ -1367,7 +1354,7 @@ function BankTab({
             onChange={(e) => setCategory(e.target.value)}
           >
             <option value="">All categories</option>
-            {CATEGORIES.map((c) => (
+            {CATEGORIES.filter((c) => items.some((q) => q.category === c)).map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>

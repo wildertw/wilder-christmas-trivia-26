@@ -7,6 +7,7 @@
  *   node scripts/smoke-test.mjs https://<deploy-preview-url>
  */
 import { isDeepStrictEqual } from 'node:util'
+import { TEST_QUESTIONS } from './test-questions.mjs'
 
 const BASE = (process.argv[2] || process.env.BASE_URL || 'http://localhost:8889').replace(/\/$/, '')
 let failures = 0
@@ -40,6 +41,16 @@ const containsAnswer = (obj, answer) =>
   JSON.stringify(obj).toLowerCase().includes(answer.toLowerCase())
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const order = (ballot) => (ballot ?? []).map((o) => `${o.id}:${o.text}`).join('|')
+/** A new room with the test questions added, so a full game never runs out. */
+async function newRoom(body = {}) {
+  const created = await call('POST', '/api/rooms', { body })
+  if (created.status === 200)
+    await call('POST', `/api/room/${created.data.code}/bank?import=1`, {
+      host: created.data.hostToken,
+      body: { questions: TEST_QUESTIONS },
+    })
+  return created
+}
 const hostDo = (R, host, body) => call('POST', `${R}/host`, { host, body })
 const leaksTruth = (obj) =>
   /"isTruth"|"is_truth"|"authorIds"|"author_ids"|"authors"|"authorTags"|"voterTags"|"correctTags"/.test(
@@ -49,7 +60,7 @@ const leaksTruth = (obj) =>
 async function main() {
   console.log(`Smoke testing ${BASE}\n`)
   console.log('Room setup')
-  const created = await call('POST', '/api/rooms', { body: { bluffSeconds: 60, voteSeconds: 30 } })
+  const created = await newRoom({ bluffSeconds: 60, voteSeconds: 30 })
   ok(created.status === 200 && created.data.code, 'host creates a room')
   const { code, hostToken } = created.data
   const R = `/api/room/${code}`
@@ -66,7 +77,7 @@ async function main() {
     'host actions rejected without the token',
   )
   const bank = await call('GET', `${R}/bank`, { host: hostToken })
-  ok(bank.status === 200 && bank.data.length === 94, 'bank seeded with 94 questions')
+  ok(bank.status === 200 && bank.data.length > 0, 'bank seeded with questions')
   ok(
     bank.data.every((q) => q.verified && q.sourceNote.startsWith('https://')),
     'seeded facts have supporting references',
@@ -78,17 +89,19 @@ async function main() {
     body: { action: 'settings', settings: { totalRounds: 2 } },
   })
 
-  console.log('\nPlayers join (4 phones: Trey by profile, 3 guests)')
+  console.log('\nPlayers join (4 phones)')
   const names = ['Trey', 'Mom', 'Dad', 'Aunt Sue']
   const p = {}
   for (const n of names) {
     const j = await call('POST', `${R}/join`, {
-      body: n === 'Trey' ? { profile: 'Trey' } : { name: n },
+      body: { name: n },
     })
     p[n] = j.data
   }
-  ok(p.Trey?.profile === 'Trey' && p.Trey.name === 'Trey', 'Trey claims the Trey profile')
-  ok(p.Mom?.profile === null, 'guests join without a profile')
+  ok(
+    names.every((n) => p[n]?.name === n),
+    'everyone joins by typing a name',
+  )
   ok(
     Object.values(p).every((x) => x?.playerToken),
     'all players received a token',
@@ -105,62 +118,19 @@ async function main() {
   const meState = await call('GET', `${R}/state`, { player: p.Dad.playerToken })
   ok(meState.data.me?.name === 'Dad', 'state recognizes a reconnecting phone')
 
-  console.log('\nFamily profiles')
+  const lobby = (await call('GET', `${R}/state`)).data
   ok(
-    (await call('POST', `${R}/join`, { body: { profile: 'Trey' } })).status === 409,
-    'second phone cannot claim an already-claimed profile',
-  )
-  ok(
-    (await call('POST', `${R}/join`, { body: { name: 'trey' } })).status === 409,
-    'guest cannot impersonate a profile by typing its name',
-  )
-  ok(
-    (await call('POST', `${R}/join`, { body: { profile: 'Santa' } })).status === 400,
-    'unknown profile rejected',
-  )
-  const treyAgain = await call('POST', `${R}/join`, {
-    body: { profile: 'Ashley' },
-    player: p.Trey.playerToken,
-  })
-  ok(
-    treyAgain.data?.playerId === p.Trey.playerId && treyAgain.data?.profile === 'Trey',
-    'reconnecting Trey keeps their profile (no second claim)',
-  )
-  const tvLobby = (await call('GET', `${R}/state`)).data
-  ok(
-    tvLobby.players.find((x) => x.name === 'Trey')?.profile === 'Trey',
-    'public lobby state shows Trey’s profile',
-  )
-  ok(
-    tvLobby.players.filter((x) => x.profile).every((x) => !('tokenHash' in x) && !('nameKey' in x)),
+    lobby.players.every((x) => !('tokenHash' in x) && !('nameKey' in x)),
     'public player entries expose no secrets',
   )
-  const hostLobby = (await call('GET', `${R}/host`, { host: hostToken })).data
+  const extra = (await call('POST', `${R}/join`, { body: { name: 'Extra' } })).data
+  await hostDo(R, hostToken, { action: 'removePlayer', playerId: extra.playerId })
   ok(
-    hostLobby.me === null && hostLobby.players.some((x) => x.profile === 'Trey'),
-    'host console is independent of Trey’s player seat',
-  )
-  // Remove the extra Ashley so the scoring below keeps four players; that frees the profile.
-  const ash = (await call('POST', `${R}/join`, { body: { profile: 'Ashley' } })).data
-  ok(ash?.profile === 'Ashley', 'Ashley claimed by a fresh phone')
-  ok(
-    (await call('POST', `${R}/join`, { body: { profile: 'Ashley' } })).status === 409,
-    'claimed Ashley cannot be claimed again',
-  )
-  await hostDo(R, hostToken, { action: 'removePlayer', playerId: ash.playerId })
-  const steve = (await call('POST', `${R}/join`, { body: { profile: 'Steve' } })).data
-  ok(steve?.profile === 'Steve', 'a Fletcher can be claimed too')
-  ok(
-    (await call('POST', `${R}/join`, { body: { name: 'steve' } })).status === 409,
-    'guest cannot impersonate a Fletcher either',
-  )
-  await hostDo(R, hostToken, { action: 'removePlayer', playerId: steve.playerId })
-  ok(
-    (await call('GET', `${R}/state`, { player: ash.playerToken })).data.tokenRejected === true,
+    (await call('GET', `${R}/state`, { player: extra.playerToken })).data.tokenRejected === true,
     'removed player’s token is rejected',
   )
-  const reclaim = await call('POST', `${R}/join`, { body: { profile: 'Ashley' } })
-  ok(reclaim.status === 200, 'removing a player frees their profile')
+  const reclaim = await call('POST', `${R}/join`, { body: { name: 'extra' } })
+  ok(reclaim.status === 200, 'removing a player frees their name')
   await hostDo(R, hostToken, { action: 'removePlayer', playerId: reclaim.data.playerId })
 
   console.log('\nRound 1')
@@ -186,7 +156,7 @@ async function main() {
   })
   await call('POST', `${R}/submit`, {
     player: p.Dad.playerToken,
-    body: { text: 'A reindeer dentist' },
+    body: { text: 'A unicorn dentist' },
   })
   const tooLong = await call('POST', `${R}/submit`, {
     player: p['Aunt Sue'].playerToken,
@@ -199,7 +169,7 @@ async function main() {
   )
   await call('POST', `${R}/submit`, {
     player: p['Aunt Sue'].playerToken,
-    body: { text: 'A sleigh bell polisher' },
+    body: { text: 'A church bell polisher' },
   })
 
   host = (await call('GET', `${R}/host`, { host: hostToken })).data
@@ -338,7 +308,7 @@ async function main() {
   const ballot = dadView.round.ballot
   const truthId = ballot.find((o) => o.text === answer1).id
   const dadOwn = dadView.me.ownOptionIds[0]
-  const sueOptId = ballot.find((o) => o.text === 'A sleigh bell polisher').id
+  const sueOptId = ballot.find((o) => o.text === 'A church bell polisher').id
 
   ok(
     (await call('POST', `${R}/vote`, { player: p.Dad.playerToken, body: { optionId: dadOwn } }))
@@ -388,18 +358,14 @@ async function main() {
   ok(score(st, 'Mom') === 3, 'Mom +3 for host-approved answer')
   ok(score(st, 'Aunt Sue') === 3, 'Sue +2 correct vote +1 for fooling Dad = 3')
   ok(score(st, 'Dad') === 0, 'Dad 0 (fooled, nobody picked his bluff)')
-  const sueOpt = st.round.reveal.options.find((o) => o.text === 'A sleigh bell polisher')
+  const sueOpt = st.round.reveal.options.find((o) => o.text === 'A church bell polisher')
   ok(
     sueOpt.authors.includes('Aunt Sue') && sueOpt.voters.includes('Dad'),
     'reveal shows authors and voters',
   )
   ok(
-    st.round.reveal.correctTags.some((t) => t.name === 'Trey' && t.profile === 'Trey'),
-    'reveal shows Trey’s profile next to “knew it”',
-  )
-  ok(
-    st.round.reveal.awards.find((a) => a.name === 'Trey')?.profile === 'Trey',
-    'round awards carry the profile',
+    st.round.reveal.correctTags.some((t) => t.name === 'Trey'),
+    'reveal shows who knew it',
   )
 
   // Re-trigger advance from reveal should start round 2, not rescore round 1
@@ -472,18 +438,11 @@ async function main() {
   await call('POST', `${R}/host`, { host: hostToken, body: { action: 'advance' } })
   st = (await call('GET', `${R}/state`)).data
   ok(st.room.status === 'finished', 'game finished after final round')
-  ok(
-    st.players.find((x) => x.name === 'Trey')?.profile === 'Trey',
-    'final results keep Trey’s profile',
-  )
   const rot = (await hostDo(R, hostToken, { action: 'rejoinLink', playerId: p.Trey.playerId })).data
   const oldTok = (await call('GET', `${R}/state`, { player: p.Trey.playerToken })).data
   const newTok = (await call('GET', `${R}/state`, { player: rot.playerToken })).data
   ok(oldTok.tokenRejected === true && !oldTok.me, 'rejoin link revokes the old phone')
-  ok(
-    newTok.me?.id === p.Trey.playerId && newTok.me.profile === 'Trey',
-    'new phone reconnects as Trey with the same profile',
-  )
+  ok(newTok.me?.id === p.Trey.playerId && newTok.me.name === 'Trey', 'new phone reconnects as Trey')
 
   console.log('\nSaved answers')
   const before = (await call('GET', `${R}/games`, { host: hostToken })).data
@@ -531,8 +490,7 @@ async function main() {
   )
 
   console.log('\nTimer expiry + concurrency')
-  const c2 = (await call('POST', '/api/rooms', { body: { bluffSeconds: 15, voteSeconds: 10 } }))
-    .data
+  const c2 = (await newRoom({ bluffSeconds: 15, voteSeconds: 10 })).data
   const R2 = `/api/room/${c2.code}`
   const a = (await call('POST', `${R2}/join`, { body: { name: 'Ann' } })).data
   const b = (await call('POST', `${R2}/join`, { body: { name: 'Bea' } })).data
@@ -635,11 +593,11 @@ async function main() {
     `Ann scored exactly once per recorded vote (${benVoted}) despite parallel polls`,
   )
 
-  console.log('\nProfile claim race')
-  const c3 = (await call('POST', '/api/rooms', { body: {} })).data
+  console.log('\nName claim race')
+  const c3 = (await newRoom()).data
   const R3 = `/api/room/${c3.code}`
   const race = await Promise.all(
-    [1, 2, 3, 4, 5].map(() => call('POST', `${R3}/join`, { body: { profile: 'Ashley' } })),
+    [1, 2, 3, 4, 5].map(() => call('POST', `${R3}/join`, { body: { name: 'Ashley' } })),
   )
   const raceWins = race.filter((x) => x.status === 200)
   ok(
@@ -647,16 +605,13 @@ async function main() {
     `5 phones racing for Ashley → exactly one claim (${raceWins.length} won, statuses ${race.map((x) => x.status).join(',')})`,
   )
   await sleep(200)
-  const ashleys = (await call('GET', `${R3}/state`)).data.players.filter(
-    (x) => x.profile === 'Ashley',
-  )
+  const ashleys = (await call('GET', `${R3}/state`)).data.players.filter((x) => x.name === 'Ashley')
   ok(ashleys.length === 1, `room never has two Ashleys (${ashleys.length})`)
 
   await staysInGame()
   await resubmitKeepsApproval()
   await typedDrafts()
-  await fairness(false)
-  await fairness(true)
+  await Promise.all([fairness(false), fairness(true)])
 
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
   process.exit(failures ? 1 : 0)
@@ -668,7 +623,7 @@ async function main() {
  */
 async function typedDrafts() {
   console.log('\nTyped but not sent when answers close')
-  const c = (await call('POST', '/api/rooms', { body: { bluffSeconds: 60 } })).data
+  const c = (await newRoom({ bluffSeconds: 60 })).data
   const R = `/api/room/${c.code}`
   const cy = (await call('POST', `${R}/join`, { body: { name: 'Cy' } })).data
   await call('POST', `${R}/join`, { body: { name: 'Di' } })
@@ -691,7 +646,7 @@ async function typedDrafts() {
 
 async function resubmitKeepsApproval() {
   console.log('\nResubmitting after a host approval')
-  const c = (await call('POST', '/api/rooms', { body: {} })).data
+  const c = (await newRoom()).data
   const R = `/api/room/${c.code}`
   const p = {}
   for (const n of ['Annie', 'Bobby', 'Cally'])
@@ -729,7 +684,7 @@ async function resubmitKeepsApproval() {
  */
 async function staysInGame() {
   console.log('\nPlayers stay in the game')
-  const c = (await call('POST', '/api/rooms', { body: {} })).data
+  const c = (await newRoom()).data
   const R = `/api/room/${c.code}`
   const p = {}
   for (const n of ['Annie', 'Bobby', 'Cally'])
@@ -778,7 +733,7 @@ async function staysInGame() {
  */
 async function fairness(demo) {
   console.log(
-    `\nBallot fairness · ${demo ? 'demo room (3 elf bots + 1 phone)' : 'real room (3 phones)'} · 2 games × 15 rounds`,
+    `\nBallot fairness · ${demo ? 'demo room (3 bots + 1 phone)' : 'real room (3 phones)'} · 2 games × 15 rounds`,
   )
   const counts = {}
   let rounds = 0
@@ -789,9 +744,7 @@ async function fairness(demo) {
   let botsWaited = true
   let scoresMatch = true
   for (let g = 0; g < 2; g++) {
-    const c = (
-      await call('POST', '/api/rooms', { body: { demo, bluffSeconds: 120, voteSeconds: 60 } })
-    ).data
+    const c = (await newRoom({ demo, bluffSeconds: 120, voteSeconds: 60 })).data
     const R = `/api/room/${c.code}`
     await hostDo(R, c.hostToken, { action: 'settings', settings: { totalRounds: 15 } })
     const names = demo ? ['Trey'] : ['Pat', 'Lee', 'Kim']
@@ -800,7 +753,7 @@ async function fairness(demo) {
       ps.push(
         (
           await call('POST', `${R}/join`, {
-            body: n === 'Trey' ? { profile: 'Trey' } : { name: n },
+            body: { name: n },
           })
         ).data,
       )

@@ -5,9 +5,9 @@ import { BallotBoard } from './BallotBoard'
 import { RevealBoard } from './RevealBoard'
 
 const ballot = [
-  { id: 'x1', text: 'A reindeer dentist' },
+  { id: 'x1', text: 'A unicorn dentist' },
   { id: 'x2', text: 'The real thing' },
-  { id: 'x3', text: 'A sleigh bell polisher' },
+  { id: 'x3', text: 'A church bell polisher' },
 ]
 
 describe('BallotBoard', () => {
@@ -15,9 +15,9 @@ describe('BallotBoard', () => {
     render(<BallotBoard ballot={ballot} />)
     const items = within(screen.getByRole('list', { name: 'Ballot' })).getAllByRole('listitem')
     expect(items.map((li) => li.textContent)).toEqual([
-      'AA reindeer dentist',
+      'AA unicorn dentist',
       'BThe real thing',
-      'CA sleigh bell polisher',
+      'CA church bell polisher',
     ])
     expect(document.body.textContent).not.toMatch(/truth|bluff by/i)
   })
@@ -46,11 +46,11 @@ describe('RevealBoard', () => {
         options: [
           {
             id: 'x1',
-            text: 'A reindeer dentist',
+            text: 'A unicorn dentist',
             isTruth: false,
             authors: ['Dad'],
             voters: [],
-            authorTags: [{ id: 'd', name: 'Dad', profile: null }],
+            authorTags: [{ id: 'd', name: 'Dad' }],
             voterTags: [],
           },
           {
@@ -60,15 +60,15 @@ describe('RevealBoard', () => {
             authors: [],
             voters: ['Mom'],
             authorTags: [],
-            voterTags: [{ id: 'm', name: 'Mom', profile: null }],
+            voterTags: [{ id: 'm', name: 'Mom' }],
           },
           {
             id: 'x3',
-            text: 'A sleigh bell polisher',
+            text: 'A church bell polisher',
             isTruth: false,
             authors: ['Sue'],
             voters: [],
-            authorTags: [{ id: 's', name: 'Sue', profile: null }],
+            authorTags: [{ id: 's', name: 'Sue' }],
             voterTags: [],
           },
         ],
@@ -78,6 +78,6 @@ describe('RevealBoard', () => {
     const rows = [...container.querySelectorAll('ul > li')].map(
       (li) => li.querySelector('p')?.textContent,
     )
-    expect(rows).toEqual(['AA reindeer dentist', 'BThe real thing', 'CA sleigh bell polisher'])
+    expect(rows).toEqual(['AA unicorn dentist', 'BThe real thing', 'CA church bell polisher'])
   })
 })

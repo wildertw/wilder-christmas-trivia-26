@@ -4,13 +4,13 @@ import { buildRevealShow, revealPositionAt, REVEAL_TIMING } from '@/lib/reveal-s
 import type { PublicRound } from '@/lib/types'
 import { RevealShow } from './RevealShow'
 
-const tag = (id: string, name: string) => ({ id, name, profile: null })
+const tag = (id: string, name: string) => ({ id, name })
 
 const round = {
   multiplier: 1,
   reveal: {
     startedAt: new Date().toISOString(),
-    answer: 'A real sleigh bell maker',
+    answer: 'A real church bell maker',
     sourceNote: '',
     correctPlayers: ['Trey'],
     correctTags: [tag('t', 'Trey')],
@@ -18,7 +18,7 @@ const round = {
     options: [
       {
         id: 'x1',
-        text: 'A reindeer dentist',
+        text: 'A unicorn dentist',
         isTruth: false,
         authors: ['Dad'],
         voters: ['Mom', 'Sue'],
@@ -27,7 +27,7 @@ const round = {
       },
       {
         id: 'x2',
-        text: 'A real sleigh bell maker',
+        text: 'A real church bell maker',
         isTruth: true,
         authors: [],
         voters: ['Ashley'],
@@ -36,7 +36,7 @@ const round = {
       },
       {
         id: 'x3',
-        text: 'A tinsel inspector',
+        text: 'A teapot inspector',
         isTruth: false,
         authors: ['Mom'],
         voters: [],
@@ -61,20 +61,20 @@ describe('RevealShow on the TV', () => {
   it('opens without giving anything away', () => {
     render(<RevealShow round={round} show={at(0)} />)
     expect(screen.getByText('Who got fooled?')).toBeInTheDocument()
-    expect(document.body.textContent).not.toMatch(/sleigh bell maker|reindeer|Dad/)
+    expect(document.body.textContent).not.toMatch(/church bell maker|unicorn|Dad/)
   })
 
   it('lists bluffs nobody picked together, with who wrote them', () => {
     render(<RevealShow round={round} show={at(introMs)} />)
     expect(screen.getByText('Nobody fell for this one')).toBeInTheDocument()
-    expect(screen.getByText('A tinsel inspector')).toBeInTheDocument()
+    expect(screen.getByText('A teapot inspector')).toBeInTheDocument()
     expect(document.body.textContent).toContain('Bluff by Mom')
-    expect(document.body.textContent).not.toMatch(/sleigh bell maker/)
+    expect(document.body.textContent).not.toMatch(/church bell maker/)
   })
 
   it('shows one bluff with who fell for it and who wrote it, keeping its ballot letter', () => {
     render(<RevealShow round={round} show={at(introMs + unpickedMs)} />)
-    expect(screen.getByText('A reindeer dentist')).toBeInTheDocument()
+    expect(screen.getByText('A unicorn dentist')).toBeInTheDocument()
     expect(screen.getByText('Fooled 2')).toBeInTheDocument()
     const fooled = screen.getByRole('list', { name: 'Fell for it' })
     expect(
@@ -84,14 +84,14 @@ describe('RevealShow on the TV', () => {
     ).toEqual(['Mom', 'Sue'])
     expect(within(screen.getByRole('list', { name: 'Written by' })).getByText('Dad')).toBeTruthy()
     // Keeps its ballot letter (A) so the room can match it to what they voted for.
-    expect(screen.getByText('A reindeer dentist').textContent).toBe('AA reindeer dentist')
-    expect(document.body.textContent).not.toMatch(/sleigh bell maker/)
+    expect(screen.getByText('A unicorn dentist').textContent).toBe('AA unicorn dentist')
+    expect(document.body.textContent).not.toMatch(/church bell maker/)
   })
 
   it('saves the real answer for last, with who spotted it and who knew it', () => {
     render(<RevealShow round={round} show={at(introMs + unpickedMs + bluffMs)} />)
     expect(screen.getByText('The real answer')).toBeInTheDocument()
-    expect(document.body.textContent).toContain('A real sleigh bell maker')
+    expect(document.body.textContent).toContain('A real church bell maker')
     expect(
       within(screen.getByRole('list', { name: 'Spotted the truth' })).getByText('Ashley'),
     ).toBeTruthy()

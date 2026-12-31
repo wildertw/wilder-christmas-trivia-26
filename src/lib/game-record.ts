@@ -1,15 +1,13 @@
-import { questionFor, type Category, type ProfileKey } from './game-logic'
+import { questionFor, type Category } from './game-logic'
 
 export interface RecordPerson {
   name: string
-  profile: ProfileKey | null
 }
 
 /** What one player did in one round. */
 export interface RecordAnswer {
   playerId: string
   name: string
-  profile: ProfileKey | null
   /** What they wrote, or null if they sent nothing. */
   text: string | null
   /** Their own answer was the real one (exact match or approved by the host). */
@@ -39,7 +37,7 @@ export interface RecordRound {
 
 /** Every question, answer, vote and point of one game. Contains the real answers. */
 export interface GameRecord {
-  players: { id: string; name: string; profile: ProfileKey | null; score: number }[]
+  players: { id: string; name: string; score: number }[]
   rounds: RecordRound[]
 }
 
@@ -53,7 +51,7 @@ const FORMER = 'Former player'
 
 /** Rows as they are stored, already limited to one room. */
 export interface RecordRows {
-  players: { id: string; name: string; profileKey: string | null; score: number }[]
+  players: { id: string; name: string; score: number }[]
   rounds: {
     id: string
     roundNumber: number
@@ -74,15 +72,12 @@ export function buildGameRecord(
   rows: RecordRows,
   posterFor: (prompt: string) => string | undefined = () => undefined,
 ): GameRecord {
-  const known = new Map<string, RecordPerson>(
-    rows.players.map((p) => [p.id, { name: p.name, profile: p.profileKey as ProfileKey | null }]),
-  )
-  const person = (id: string): RecordPerson => known.get(id) ?? { name: FORMER, profile: null }
+  const known = new Map<string, RecordPerson>(rows.players.map((p) => [p.id, { name: p.name }]))
+  const person = (id: string): RecordPerson => known.get(id) ?? { name: FORMER }
   return {
     players: rows.players.map((p) => ({
       id: p.id,
       name: p.name,
-      profile: p.profileKey as ProfileKey | null,
       score: p.score,
     })),
     rounds: rows.rounds

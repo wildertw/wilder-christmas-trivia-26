@@ -10,14 +10,6 @@ export function ShowTitle({
   const big = size === 'lg'
   return (
     <div className={cn('text-center select-none', className)}>
-      <p
-        className={cn(
-          'font-display uppercase tracking-[0.3em] text-accent',
-          big ? 'text-base md:text-xl' : 'text-[0.65rem] md:text-xs',
-        )}
-      >
-        The Wilder Family Presents
-      </p>
       <h1
         className={cn(
           'font-display gold-text leading-[0.95]',
@@ -31,11 +23,11 @@ export function ShowTitle({
       <p
         className={cn(
           'font-display text-secondary-foreground',
-          big ? 'text-2xl md:text-4xl mt-2' : 'text-sm md:text-lg mt-1',
+          big ? 'text-xl md:text-3xl mt-3' : 'text-sm md:text-lg mt-2',
         )}
       >
-        <span className="inline-block rounded-md bg-secondary px-3 py-0.5 shadow-[0_3px_0_var(--red-deep)]">
-          ★ 2026 ★
+        <span className="inline-block rounded-md bg-secondary px-3 py-0.5 shadow-[0_3px_0_var(--shade)]">
+          The Bluffing Game Show
         </span>
       </p>
     </div>
@@ -52,7 +44,7 @@ export function DemoBanner() {
       role="note"
       className="bg-primary text-primary-foreground text-center text-sm font-bold py-1.5 px-3 tracking-wide"
     >
-      DEMO MODE — practice room with robot elves. Scores here are not the real game.
+      DEMO MODE — practice room with robot players. Scores here are not the real game.
     </div>
   )
 }

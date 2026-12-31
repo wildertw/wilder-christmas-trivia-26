@@ -13,9 +13,9 @@ const round = {
 }
 const rows: RecordRows = {
   players: [
-    { id: 'trey', name: 'Trey', profileKey: 'Trey', score: 3 },
-    { id: 'mom', name: 'Mom', profileKey: null, score: 2 },
-    { id: 'dad', name: 'Dad', profileKey: null, score: 0 },
+    { id: 'trey', name: 'Trey', score: 3 },
+    { id: 'mom', name: 'Mom', score: 2 },
+    { id: 'dad', name: 'Dad', score: 0 },
   ],
   rounds: [{ ...round, id: 'r2', roundNumber: 2, prompt: 'Gone Fishin', phase: 'vote' }, round],
   submissions: [
@@ -54,7 +54,7 @@ describe('buildGameRecord', () => {
     expect(first[1]).toMatchObject({
       name: 'Mom',
       vote: { text: round.answer, isTruth: true, authors: [] },
-      fooled: [{ name: 'Dad', profile: null }],
+      fooled: [{ name: 'Dad' }],
       points: 3,
     })
   })
@@ -65,9 +65,9 @@ describe('buildGameRecord', () => {
   })
 
   it('shows the poster instead of a question for movie rounds', () => {
-    const movie = { ...round, category: 'Mystery Movie Posters', prompt: 'Elf (2003)' }
-    const posters = buildGameRecord({ ...rows, rounds: [movie] }, () => '/posters/elf.jpg')
-    expect(posters.rounds[0]).toMatchObject({ poster: '/posters/elf.jpg', question: '' })
+    const movie = { ...round, category: 'Mystery Movie Posters', prompt: 'Jaws (1975)' }
+    const posters = buildGameRecord({ ...rows, rounds: [movie] }, () => '/posters/jaws.jpg')
+    expect(posters.rounds[0]).toMatchObject({ poster: '/posters/jaws.jpg', question: '' })
     expect(record.rounds[0].poster).toBeUndefined()
     expect(record.rounds[0].question).toBe('What does this word mean?')
   })

@@ -1,24 +1,22 @@
-import { PageCast, WelcomeCast, Corner, LoadingCast } from '@/components/game/show/PageCast'
-import { resultMove, finishMove } from '@/components/game/show/program'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowLeft, Check, Lock, PartyPopper, UserPlus } from 'lucide-react'
+import { Check, Lock, PartyPopper, Tv } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Avatar } from '@/components/game/Avatar'
 import { Countdown } from '@/components/game/Countdown'
-import { FamilyCast, ThemeGallery } from '@/components/game/FamilyGallery'
 import { GameRecap } from '@/components/game/GameRecap'
 import { Leaderboard } from '@/components/game/Leaderboard'
+import { Loading } from '@/components/game/Loading'
 import { RevealBoard } from '@/components/game/RevealBoard'
 import { RoundHeader } from '@/components/game/RoundHeader'
 import { DemoBanner } from '@/components/game/ShowTitle'
 import { api, ApiError, consumeHashParam, tokens, useRoomPoll } from '@/lib/api'
 import { useLateAnswer, type Draft } from '@/lib/late-answer'
-import { FAMILIES, ballotLetter, rankPlayers, type ProfileKey } from '@/lib/game-logic'
+import { ballotLetter, rankPlayers } from '@/lib/game-logic'
 import {
   revealStepLabel,
   truthIsOut,
@@ -30,7 +28,7 @@ import type { GameState } from '@/lib/types'
 import { beatAt, cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/play/$code')({
-  head: () => ({ meta: [{ title: 'Play | Wilderdash 2026' }] }),
+  head: () => ({ meta: [{ title: 'Play | Wilderdash' }] }),
   component: PlayPage,
 })
 
@@ -71,7 +69,6 @@ function PlayPage() {
     return (
       <Shell>
         <div className="card-panel p-6 text-center space-y-4">
-          <PageCast who="Ashley" story="peek" />
           <p className="text-xl font-display text-primary">Room {code} not found</p>
           <p className="text-muted-foreground">Check the code on the TV and try again.</p>
           <Button asChild>
@@ -85,7 +82,7 @@ function PlayPage() {
   if (!state) {
     return (
       <Shell>
-        <LoadingCast />
+        <Loading />
       </Shell>
     )
   }
@@ -111,7 +108,6 @@ function PlayPage() {
     <Shell
       demo={state.room.demo}
       me={state.me.name}
-      profile={state.me.profile}
       score={
         showing && !truthIsOut(show)
           ? state.me.score -
@@ -140,13 +136,11 @@ function Shell({
   children,
   demo,
   me,
-  profile,
   score,
 }: {
   children: React.ReactNode
   demo?: boolean
   me?: string
-  profile?: ProfileKey | null
   score?: number
 }) {
   return (
@@ -154,7 +148,7 @@ function Shell({
       {demo && <DemoBanner />}
       <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border/50 bg-black/20">
         <Link to="/" className="font-display gold-text text-lg leading-tight whitespace-nowrap">
-          Wilderdash <span className="text-secondary-foreground">’26</span>
+          Wilderdash
         </Link>
         {me && (
           <div className="flex min-w-0 items-center gap-2">
@@ -162,7 +156,7 @@ function Shell({
               <p className="font-semibold truncate max-w-[9rem]">{me}</p>
               <p className="font-display text-primary whitespace-nowrap">{score} pts</p>
             </div>
-            <Avatar profile={profile} name={me} size="md" />
+            <Avatar name={me} size="md" />
           </div>
         )}
       </header>
@@ -182,25 +176,19 @@ function JoinForm({
   refresh: () => Promise<void>
   onJoined: (token: string) => void
 }) {
-  const [picked, setPicked] = useState<ProfileKey | null>(null)
-  const [guest, setGuest] = useState(false)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const claimed = new Map(
-    state.players.filter((p) => p.profile).map((p) => [p.profile as ProfileKey, p]),
-  )
-  const guests = state.players.filter((p) => !p.profile)
-  // If someone else grabs the profile while this phone is confirming, drop the selection.
-  const pickedTaken = !!picked && claimed.has(picked)
 
-  async function join(body: { profile: ProfileKey } | { name: string }) {
+  async function join(e: React.FormEvent) {
+    e.preventDefault()
+    if (!name.trim()) return setErr('Please enter your name.')
     setErr(null)
     setBusy(true)
     try {
       const r = await api<{ playerToken: string }>(`/api/room/${code}/join`, {
         method: 'POST',
-        body,
+        body: { name },
       })
       onJoined(r.playerToken)
     } catch (e2) {
@@ -211,197 +199,43 @@ function JoinForm({
     }
   }
 
-  if (guest) {
-    return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!name.trim()) return setErr('Please enter your name.')
-          join({ name })
-        }}
-        className="marquee p-6 space-y-4"
-        noValidate
-      >
-        <button
-          type="button"
-          onClick={() => {
-            setGuest(false)
-            setErr(null)
-          }}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" aria-hidden /> Back to family portraits
-        </button>
-        <PageCast who="AutumnDog" story="gift" size="pair" loop />
-        <h1 className="font-display text-2xl text-primary">Join as a guest</h1>
-        <p className="text-muted-foreground text-sm">
+  return (
+    <form onSubmit={join} className="marquee p-6 space-y-4" noValidate>
+      <div>
+        <h1 className="font-display text-2xl text-primary">Who’s playing? · {code}</h1>
+        <p className="mt-1 text-muted-foreground text-sm">
           No account needed. This phone remembers you, so you can rejoin if the screen locks.
         </p>
-        <div className="space-y-2">
-          <Label htmlFor="name">Your name</Label>
-          <Input
-            id="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={24}
-            autoComplete="nickname"
-            aria-invalid={!!err}
-            aria-describedby={err ? 'name-err' : undefined}
-            className="h-12 text-lg bg-black/25"
-            placeholder="e.g. Aunt Sue"
-          />
-          {err && (
-            <p id="name-err" role="alert" className="text-sm text-primary">
-              {err}
-            </p>
-          )}
-        </div>
-        <Button
-          type="submit"
-          size="lg"
-          disabled={busy}
-          className="w-full h-12 font-display text-lg"
-        >
-          {busy ? 'Joining…' : 'Let me play'}
-        </Button>
-      </form>
-    )
-  }
-
-  return (
-    <div className="marquee p-4 sm:p-6 space-y-4">
-      <div className="flex items-center gap-1">
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl text-primary">Who’s playing? · {code}</h1>
-          <p className="text-muted-foreground text-sm">
-            Tap your portrait, then confirm. This phone remembers you if the screen locks.
-          </p>
-        </div>
-        {picked && !pickedTaken ? (
-          <Corner who={picked} />
-        ) : (
-          <PageCast className="mini-cast" story="peek" who="Ashley" loop />
-        )}
       </div>
-      {FAMILIES.map(({ key, title, members }) => (
-        <section key={key} className="space-y-2">
-          <h2 id={`family-${key}`} className="font-display text-lg text-primary">
-            {title}
-          </h2>
-          <ul className="grid grid-cols-3 gap-2.5 sm:gap-3" aria-labelledby={`family-${key}`}>
-            {members.map((p) => {
-              const owner = claimed.get(p)
-              const selected = picked === p && !owner
-              return (
-                <li key={p}>
-                  <button
-                    type="button"
-                    disabled={!!owner || busy}
-                    aria-pressed={selected}
-                    aria-label={owner ? `${p} — already playing` : `Choose ${p}`}
-                    onClick={() => {
-                      setErr(null)
-                      setPicked(p)
-                    }}
-                    className={cn(
-                      'w-full flex flex-col items-center gap-1.5 rounded-xl border-2 p-2 transition-colors motion-reduce:transition-none',
-                      'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring',
-                      selected
-                        ? 'border-primary bg-primary/25 ring-2 ring-primary shadow-[0_0_18px_var(--gold)]'
-                        : owner
-                          ? 'border-transparent bg-black/30 opacity-55 cursor-not-allowed'
-                          : 'border-border/60 bg-black/20 hover:bg-accent/25 active:scale-[0.98]',
-                    )}
-                  >
-                    <span className="relative">
-                      <Avatar
-                        profile={p}
-                        name={p}
-                        size="xl"
-                        className={cn(
-                          'size-20 sm:size-24',
-                          owner && 'grayscale',
-                          selected && 'ring-4',
-                        )}
-                      />
-                      {owner && (
-                        <Lock
-                          className="absolute -bottom-1 -right-1 size-6 rounded-full bg-background p-1 text-primary"
-                          aria-hidden
-                        />
-                      )}
-                      {selected && (
-                        <Check
-                          className="absolute -bottom-1 -right-1 size-6 rounded-full bg-primary p-1 text-primary-foreground"
-                          aria-hidden
-                        />
-                      )}
-                    </span>
-                    <span className="font-semibold leading-tight">{p}</span>
-                    <span className="text-[0.7rem] uppercase tracking-wider text-muted-foreground h-3.5">
-                      {owner ? 'Playing' : ''}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ))}
-
-      {err && (
-        <p role="alert" className="text-sm text-primary text-center">
-          {err}
-        </p>
-      )}
-
-      <div className="rounded-lg bg-black/25 p-3 space-y-3" aria-live="polite">
-        {picked && !pickedTaken ? (
-          <>
-            <div className="flex items-center gap-3">
-              <PageCast who={picked} key={picked} className="mini-cast" story="welcome" />
-              <p className="flex-1">
-                Play as <strong className="font-display text-primary text-lg">{picked}</strong>?
-              </p>
-            </div>
-            <div className="grid grid-cols-[auto_1fr] gap-2">
-              <Button
-                variant="outline"
-                className="h-12"
-                onClick={() => setPicked(null)}
-                disabled={busy}
-              >
-                Not me
-              </Button>
-              <Button
-                size="lg"
-                className="h-12 font-display text-lg"
-                disabled={busy}
-                onClick={() => join({ profile: picked })}
-              >
-                {busy ? 'Joining…' : `Yes, I’m ${picked}`}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground text-center">
-            {pickedTaken
-              ? `${picked} was just claimed — pick another portrait.`
-              : 'Pick a portrait above.'}
+      <div className="space-y-2">
+        <Label htmlFor="name">Your name</Label>
+        <Input
+          id="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={24}
+          autoComplete="nickname"
+          autoCapitalize="words"
+          enterKeyHint="go"
+          aria-invalid={!!err}
+          aria-describedby={err ? 'name-err' : undefined}
+          className="h-14 text-xl bg-black/25"
+        />
+        {err && (
+          <p id="name-err" role="alert" className="text-sm text-primary">
+            {err}
           </p>
         )}
       </div>
-
-      <Button variant="ghost" className="w-full" onClick={() => setGuest(true)} disabled={busy}>
-        <UserPlus aria-hidden /> Not in the photos? Join as a guest
+      <Button type="submit" size="lg" disabled={busy} className="w-full h-12 font-display text-lg">
+        {busy ? 'Joining…' : 'Let me play'}
       </Button>
-
-      {guests.length > 0 && (
+      {state.players.length > 0 && (
         <p className="text-xs text-muted-foreground text-center">
-          Guests playing: {guests.map((g) => g.name).join(', ')}
+          Already in: {state.players.map((p) => p.name).join(', ')}
         </p>
       )}
-    </div>
+    </form>
   )
 }
 
@@ -427,37 +261,17 @@ function PlayerGame({
 
   if (room.status === 'lobby' || !round) {
     return (
-      <div className="space-y-4 text-center">
-        <div className="card-panel p-6">
-          <WelcomeCast profile={me.profile} />
+      <div className="space-y-4">
+        <div className="card-panel p-6 text-center">
+          <Avatar name={me.name} size="xl" />
           <p className="mt-3 font-display text-xl text-primary">You’re in, {me.name}!</p>
           <p className="text-muted-foreground">Watch the TV — the host will start soon.</p>
         </div>
-        <section className="card-panel p-5" aria-labelledby="gallery-h">
-          <h2 id="gallery-h" className="mb-4 font-display text-lg text-primary">
-            {me.profile ? 'Your Christmas movie cameos' : 'Meet the families'}
-          </h2>
-          {me.profile ? (
-            <ThemeGallery profile={me.profile} />
-          ) : (
-            <div className="space-y-5">
-              {FAMILIES.map(({ key, title }) => (
-                <div key={key} className="space-y-3">
-                  <h3 className="font-display text-sm text-secondary-foreground">{title}</h3>
-                  <FamilyCast family={key} size="lg" />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-        <div className="cast-scoreboard" data-wilder-zone="">
-          <Leaderboard
-            players={state.players}
-            highlightId={me.id}
-            title={`Players (${state.players.length})`}
-          />
-          <PageCast who="Ben" story="hang" loop />
-        </div>
+        <Leaderboard
+          players={state.players}
+          highlightId={me.id}
+          title={`Players (${state.players.length})`}
+        />
       </div>
     )
   }
@@ -469,15 +283,7 @@ function PlayerGame({
     return (
       <div className="space-y-4">
         <div className="marquee p-6 text-center pop-in">
-          {top.some((t) => t.profile) ? (
-            <div className="flex justify-center gap-3">
-              {top.map((t) => (
-                <Avatar key={t.id} profile={t.profile} name={t.name} size="xl" className="ring-4" />
-              ))}
-            </div>
-          ) : (
-            <PartyPopper className="mx-auto size-10 text-primary" aria-hidden />
-          )}
+          <PartyPopper className="mx-auto size-10 text-primary" aria-hidden />
           <p className="font-display text-2xl text-primary mt-2">
             {top.map((t) => t.name).join(' & ')} {top.length > 1 ? 'tie' : 'wins'}!
           </p>
@@ -485,11 +291,6 @@ function PlayerGame({
             You finished <strong>#{mine?.place}</strong> with <strong>{me.score}</strong> points.
           </p>
         </div>
-        <PageCast
-          className="standings"
-          who={me.profile ?? 'AutumnDog'}
-          story={me.profile ? finishMove(state.players, me.id) : 'welcome'}
-        />
         <Leaderboard players={state.players} highlightId={me.id} title="Final standings" />
         <GameRecap code={code} />
       </div>
@@ -533,12 +334,7 @@ function PlayerGame({
         <div className="space-y-4">
           {show && !truthIsOut(show) ? (
             <div className="marquee p-6 text-center space-y-2" role="status">
-              <PageCast
-                className="result-star"
-                key={round.number}
-                who={me.profile ?? 'AutumnDog'}
-                story="waiting"
-              />
+              <Tv className="mx-auto size-10 text-primary" aria-hidden />
               <p className="font-display text-2xl text-primary">Eyes on the TV!</p>
               <p className="text-lg">{revealStepLabel(show.steps, show.index)}</p>
               <p className="text-sm text-muted-foreground">
@@ -830,12 +626,6 @@ function MyRoundResult({ state }: { state: GameState }) {
   const verdict = round.reveal && verdictFor(round.reveal, me.id)
   return (
     <div className="marquee p-4 text-center pop-in" role="status">
-      <PageCast
-        className="result-star"
-        key={round.number}
-        who={me.profile ?? 'AutumnDog'}
-        story={resultMove(round, me.profile)}
-      />
       {verdict && (
         <>
           <p className="font-display text-2xl text-primary">{verdict.title}</p>

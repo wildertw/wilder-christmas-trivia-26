@@ -127,7 +127,7 @@ describe('truthIsOut', () => {
 })
 
 describe('verdictFor', () => {
-  const tag = (id: string) => ({ id, name: id, profile: null })
+  const tag = (id: string) => ({ id, name: id })
   const option = (authors: string[], voters: string[], isTruth = false) => ({
     id: authors.join() || 'truth',
     text: '',
@@ -145,7 +145,7 @@ describe('verdictFor', () => {
       option([], ['Mom', 'Trey'], true),
       option([], ['Lost']),
     ],
-    awards: [{ playerId: 'Mom', name: 'Mom', profile: null, points: 4, reasons: [] }],
+    awards: [{ playerId: 'Mom', name: 'Mom', points: 4, reasons: [] }],
   }
   const says = (id: string) => {
     const v = verdictFor(reveal, id)

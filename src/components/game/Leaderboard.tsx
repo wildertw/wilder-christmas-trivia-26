@@ -112,13 +112,13 @@ export function Leaderboard({
                   'relative flex items-center gap-3 rounded-md px-3 py-1.5',
                   p.place === 1 && p.score > 0 ? 'bg-primary/20' : 'bg-black/15',
                   // Solid, and on top, while sliding past the others.
-                  won > 0 && 'bg-[var(--green)]',
+                  won > 0 && 'bg-[var(--panel)]',
                   highlightId === p.id && 'ring-2 ring-primary',
                   large && 'text-2xl py-2.5',
                 )}
               >
                 <span className="w-7 font-display text-primary tabular-nums">{p.place}</span>
-                <Avatar profile={p.profile} name={p.name} size={large ? 'md' : 'sm'} />
+                <Avatar name={p.name} size={large ? 'md' : 'sm'} />
                 <span className="flex-1 truncate font-medium">
                   {p.name}
                   {p.isBot && (

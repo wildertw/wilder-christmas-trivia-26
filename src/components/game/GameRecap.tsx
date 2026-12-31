@@ -100,7 +100,7 @@ function Scorecard({ record, large }: { record: GameRecord; large?: boolean }) {
               <tr key={p.id}>
                 <th scope="row" className="sticky left-0 z-10 bg-card py-0.5 pr-2 text-left">
                   <span className="flex items-center gap-2">
-                    <Avatar profile={p.profile} name={p.name} size={large ? 'md' : 'xs'} />
+                    <Avatar name={p.name} size={large ? 'md' : 'xs'} />
                     <span className={cn('truncate', large ? 'max-w-64' : 'max-w-24 sm:max-w-40')}>
                       {p.name}
                     </span>
@@ -189,7 +189,7 @@ function RoundBoard({ round, large }: { round: RecordRound; large?: boolean }) {
 function AnswerRow({ answer: a, large }: { answer: RecordAnswer; large?: boolean }) {
   return (
     <li className="flex items-center gap-3 rounded-md bg-black/25 px-3 py-2">
-      <Avatar profile={a.profile} name={a.name} size={large ? 'lg' : 'md'} />
+      <Avatar name={a.name} size={large ? 'lg' : 'md'} />
       <div className="min-w-0 flex-1">
         <p className={cn('text-muted-foreground', large ? 'text-lg' : 'text-sm')}>{a.name}</p>
         {a.text ? (
@@ -250,11 +250,11 @@ function VoteLine({ answer: { correct, vote } }: { answer: RecordAnswer }) {
   )
 }
 
-/** Small portraits with names. */
+/** Small avatars with names. */
 function Faces({ people }: { people: RecordPerson[] }) {
   return people.map((p, i) => (
     <span key={i} className="inline-flex items-center gap-1">
-      <Avatar profile={p.profile} name={p.name} size="xs" />
+      <Avatar name={p.name} size="xs" />
       {p.name}
     </span>
   ))

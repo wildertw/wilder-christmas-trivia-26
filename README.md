@@ -1,11 +1,13 @@
-# Wilderdash 2026
+# Wilderdash
 
-A retro, red-green-and-gold Christmas game show for the Wilder and Fletcher families. The host runs the game from a
-laptop, a separate TV display shows the action, and everyone plays from their phones. Players don't need
-accounts.
+A retro bluffing game show for any group. The host runs the game from a laptop, a separate TV display shows
+the action, and everyone plays from their phones by typing their name. Players don't need accounts.
+
+This is the all-occasions copy of the family Christmas game (`wilder-christmas-trivia-26`): same rules and
+screens, without the Christmas theme or the family characters.
 
 Each round shows a weird word, a peculiar person, a bizarre movie, a strange set of initials, a piece of
-ridiculous history, a Christmas oddity or a mystery movie poster. Players either write the real answer or
+ridiculous history or a curious oddity. Players either write the real answer or
 make up a bluff good enough to fool everyone. Then they vote on a shuffled ballot of the real answer plus
 all the bluffs.
 
@@ -16,16 +18,9 @@ all the bluffs.
    **host recovery link** (Room & links tab) somewhere private.
 2. **TV:** choose **Open TV display** and put that window on the TV. It shows the QR code and the room
    code.
-3. **Players:** scan the QR code (or go to the site and type the code), then tap their portrait under
-   **The Wilders** or **The Fletchers**.
-   Anyone else joins as a guest by typing a name. Family portraits cycle every few seconds through ten Christmas-movie
-   styles, in step on every screen. Each phone
-   remembers its player, so a locked screen or a reload reconnects them. On a new phone the host can
-   make a **rejoin link** from the Players list.
-   While everyone waits, the animated families take turns on every screen and shuffle through all of their
-   scenes: tap a character for a gag, use the
-   corner button to pause them, or press **Play intro** on the TV for the opening. They step aside while a
-   question is in play and come back to react to the results.
+3. **Players:** scan the QR code (or go to the site and type the code), then type a name. Names are unique
+   in a room. Each phone remembers its player, so a locked screen or a reload reconnects them. On a new
+   phone the host can make a **rejoin link** from the Players list.
 4. The host starts the show. Each round goes **answer → host review → read answers → vote → reveal**.
    - **Answer** and **vote** are timed.
    - In **host review** the host approves answers that mean the same as the real one.
@@ -49,29 +44,22 @@ player, round and reason, so a round can't be scored twice.
 
 ### Question bank
 
-Every room starts with 94 checked questions across seven categories, each with a source link:
-
-| Category              | Questions |
-| --------------------- | --------- |
-| Peculiar People       | 19        |
-| Christmas Oddities    | 18        |
-| Weird Words           | 17        |
-| Ridiculous History    | 16        |
-| Bizarre Movies        | 15        |
-| Strange Initials      | 6         |
-| Mystery Movie Posters | 3         |
+Every room starts with a copy of the questions in `src/server/seed.ts`, each with a source link. **That is
+only a six-question starter for now**; the full set still has to be added. The categories are Weird Words,
+Peculiar People, Bizarre Movies, Strange Initials, Ridiculous History, Curious Oddities and Mystery Movie
+Posters (no posters yet).
 
 A game is 15 rounds by default. In the **Question bank** tab the host can add, edit, delete, verify and
 star questions, and choose how questions are picked:
 
-- **Random:** each round draws an unused question, rotating through the seven categories.
+- **Random:** each round draws an unused question, rotating through the categories.
 - **Host Selected:** the host picks and orders up to 30 questions. The list sets the number of rounds.
 - **Host’s Choice:** the host picks each next question after the previous reveal.
 
 The bank is only visible with the host key. The TV and the phones only see a prompt, and they see its
 answer only after the reveal.
 
-**Mystery Movie Posters:** players see a repainted poster with no title. They write both the movie title
+**Mystery Movie Posters** (needs artwork before it can be used): players see a repainted poster with no title. They write both the movie title
 and its basic storyline. An answer only matches automatically when both match (alternate titles count, and
 the year is optional). The host can approve close paraphrases during review. The original poster appears
 at the reveal.
@@ -94,7 +82,7 @@ download first if you want to keep them.
 
 ### Demo mode
 
-Tick **Demo mode** when creating a room to add three robot "Demo Elf" players that answer and vote on
+Tick **Demo mode** when creating a room to add three robot "Demo Bot" players that answer and vote on
 their own. Demo rooms show a **DEMO MODE** banner on every screen.
 
 ## Tech
@@ -119,7 +107,7 @@ Without the Netlify CLI you can use any Postgres 16. Apply each `migration.sql` 
 `netlify/database/migrations/` in order, then run:
 
 ```bash
-NETLIFY_DEV=1 NETLIFY_DB_DRIVER=server NETLIFY_DB_URL=postgres://user@localhost:5432/wilder pnpm dev
+NETLIFY_DEV=1 NETLIFY_DB_DRIVER=server NETLIFY_DB_URL=postgres://user@localhost:5432/wilderdash pnpm dev
 ```
 
 `NETLIFY_DEV=1` stops the Netlify Vite plugin from replacing `NETLIFY_DB_URL` with its own emulated

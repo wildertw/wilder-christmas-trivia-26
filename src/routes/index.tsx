@@ -1,16 +1,14 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Gift, Smartphone, Tv } from 'lucide-react'
+import { Clapperboard, Smartphone, Tv } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { FamilyCast } from '@/components/game/FamilyGallery'
-import { FamilyHeader, PageCast } from '@/components/game/show/PageCast'
-import { Bulbs } from '@/components/game/ShowTitle'
+import { Bulbs, ShowTitle } from '@/components/game/ShowTitle'
 import { api, tokens } from '@/lib/api'
-import { FAMILIES, POINTS } from '@/lib/game-logic'
+import { POINTS } from '@/lib/game-logic'
 
 export const Route = createFileRoute('/')({
   component: Home,
@@ -51,15 +49,15 @@ function Home() {
   }
 
   return (
-    <main data-wilder-zone="" className="live-home mx-auto max-w-content px-4 sm:px-6 py-4 md:py-5">
-      <Bulbs className="mb-3" />
-      <FamilyHeader />
-      <p className="mx-auto mt-3 max-w-reading text-center text-base text-muted-foreground">
+    <main className="mx-auto max-w-content px-4 sm:px-6 py-4 md:py-5">
+      <Bulbs className="mb-8" />
+      <ShowTitle size="lg" />
+      <p className="mx-auto mt-5 max-w-reading text-center text-base text-muted-foreground">
         Fifteen rounds of weird words, peculiar people, bizarre movies, strange initials and
-        ridiculous history. Fake an answer, fool the family, find the truth.
+        ridiculous history. Fake an answer, fool your friends, find the truth.
       </p>
 
-      <div className="forms mt-6 grid gap-8 md:grid-cols-[1.1fr_1fr]">
+      <div className="mt-8 grid gap-8 md:grid-cols-[1.1fr_1fr]">
         <form onSubmit={join} className="marquee p-6 md:p-8 space-y-4" aria-labelledby="join-h">
           <h2 id="join-h" className="font-display text-2xl text-primary flex items-center gap-2">
             <Smartphone aria-hidden /> Join on your phone
@@ -126,50 +124,22 @@ function Home() {
             <Label htmlFor="demo" className="flex-col items-start leading-snug">
               <span>Demo mode</span>
               <span className="font-normal text-muted-foreground text-xs">
-                Adds three robot elves that answer and vote, so you can try it alone. Clearly
+                Adds three robot players that answer and vote, so you can try it alone. Clearly
                 labeled “DEMO”.
               </span>
             </Label>
           </div>
-          <div className="cast-push" data-wilder-zone="">
-            <PageCast story="push" who="Jimmy" loop />
-            <Button
-              type="submit"
-              size="lg"
-              variant="secondary"
-              disabled={creating}
-              className="w-full h-12 text-lg font-display"
-            >
-              <span>
-                <Gift aria-hidden /> {creating ? 'Building the set…' : 'Create a room'}
-              </span>
-            </Button>
-          </div>
+          <Button
+            type="submit"
+            size="lg"
+            variant="secondary"
+            disabled={creating}
+            className="w-full h-12 text-lg font-display"
+          >
+            <Clapperboard aria-hidden /> {creating ? 'Building the set…' : 'Create a room'}
+          </Button>
         </form>
       </div>
-
-      <section className="mt-10" aria-labelledby="cast-h">
-        <h2
-          id="cast-h"
-          className="mb-5 text-center font-display text-sm uppercase tracking-[0.3em] text-secondary-foreground"
-        >
-          Starring
-        </h2>
-        {/* Smaller on phones, so the join form stays near the top. */}
-        <div className="space-y-6">
-          {FAMILIES.map(({ key, title }) => (
-            <div key={key}>
-              <h3 className="mb-3 text-center font-display text-xl text-primary">{title}</h3>
-              <FamilyCast
-                family={key}
-                size="lg"
-                avatarClassName="md:size-24"
-                className="mx-auto grid max-w-sm grid-cols-3 justify-items-center sm:flex sm:max-w-none md:gap-x-5"
-              />
-            </div>
-          ))}
-        </div>
-      </section>
 
       <section className="mt-10 card-panel p-6" aria-labelledby="rules-h">
         <h2 id="rules-h" className="font-display text-xl text-primary mb-3">

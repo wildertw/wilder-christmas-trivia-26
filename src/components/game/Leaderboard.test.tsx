@@ -8,7 +8,6 @@ const team = (scores: Record<string, number>): PublicPlayer[] =>
     id: name,
     name,
     score,
-    profile: null,
     isBot: false,
     online: true,
   }))

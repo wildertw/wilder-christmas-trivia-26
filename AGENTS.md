@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Wilderdash 2026 is a multi-device party bluffing game. A host console, a TV display and
+Wilderdash is a multi-device party bluffing game. A host console, a TV display and
 anonymous phone players all poll one shared Netlify Database.
 
 ## Architecture
@@ -41,6 +41,7 @@ src/routes/index.tsx         landing: join / host / demo toggle
 src/routes/host.$code.tsx    host console (game controls, approvals, players, bank editor, links)
 src/routes/tv.$code.tsx      TV display
 src/routes/play.$code.tsx    phone player UI
+src/lib/finale.ts            champion screen timing and podium order
 scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-test.mjs <baseUrl>
 ```
 
@@ -58,72 +59,37 @@ scripts/smoke-test.mjs       multi-device end-to-end test: node scripts/smoke-te
 
 ## Conventions and gotchas
 
-- Use the theme variables in `src/styles.css` (dark-only: oxblood background, evergreen cards, gold
-  primary). Helper classes: `.marquee`, `.bulbs`, `.card-panel`, `.answer-card`, `.gold-text`, `.pop-in`.
+- Use the theme variables in `src/styles.css` (dark-only: midnight blue background, royal blue cards, gold
+  primary, raspberry secondary). Helper classes: `.marquee`, `.bulbs`, `.card-panel`, `.answer-card`, `.gold-text`, `.pop-in`.
   Fonts: Bungee (display) and Rubik (body).
 - Read localStorage only in effects (SSR).
 - Local `netlify dev` uses PGlite, which has a single shared connection. Truly concurrent transactions can
   interfere there (one request's rollback can undo another's write). Production Postgres doesn't do this,
   so check concurrency behaviour against a deployed URL.
-- **Family profiles**: `FAMILIES` in `src/lib/game-logic.ts` lists the Wilders and the Fletchers, each with its
-  members in the row-major order of that family's portrait sheets; `PROFILES` is everyone. The picker and the
-  "Starring" lists group by family. To add someone: `FAMILIES`, a tile in every sheet, `/show/<Name>.webp` +
-  `-full.webp`, `faces.ts`, `models.ts`, `moves.ts`, `gags.ts` (`POSES`) and `program.ts`; the types catch the rest. `players.profile_key` is NULL for guests/bots and unique per room. Join
-  accepts `{ profile }` or `{ name }`; guests can't type a profile name. Render with
-  `components/game/Avatar.tsx` (`profileTile` gives the background size and position). Author/voter tags exist only in
-  `reveal`. Avatars rotate through the portrait sets in `AVATAR_THEMES`
-  (`components/game/avatar-themes.ts`): the original plus 10 movie styles, each with one sheet per family
-  (Wilders 3×3 in `public/avatars/`, Fletchers 3×1 in `public/avatars/fletcher/`; 192 px tiles). The theme comes from the wall clock (6 s each),
-  so every screen matches; a set only shows once every family's sheet has loaded, and reduced-motion users keep the original.
-  `Avatar` also takes `theme` (pin one set) and `themeOffset` (shift ahead, still rotating; an unloaded
-  set falls back to the original). `components/game/FamilyGallery.tsx` uses them: `FamilyCast` (one
-  family; home page, guest lobby; everyone in a different set) and `ThemeGallery` (a player's lobby; one person in
-  every set, labeled with each set's `name`).
-  The host token is separate from any player seat.
-- **Family animations** (`src/components/game/show/`, art in `public/show/`): `PageCast` draws the family
-  with three.js, loaded on demand (`choreography.ts`), and shows still artwork for reduced motion, no WebGL
-  or while loading. They appear on every screen **except** the question ones: keep `bluff`, `review`, `read`,
-  `vote`, the TV's staged reveal and the question bank clear. `reactions.ts`/`program.ts` turn public results
-  into moves, and only once the reveal is done, so they can't spoil it. On the TV results board the cast only
-  uses the height the answers leave free (`.tv-results-cast`). The canvas is taller than its box (`HEADROOM`,
-  `FOOTROOM` in `program.ts`) so close-ups grow over the page above instead of being cut off. A cast with
-  `rotate` shuffles through every scene without repeats (`playlist` in `program.ts`; new gags in `acts` join
-  in automatically); `loop` repeats one prop scene. Results casts play the real reaction only. **Big scenes** (`takesOver`: gags and
-  specialties) play at nearly screen size where the cast has `spotlight`: `always` (TV lobby), `idle` (home,
-  phone lobby; not while someone is using the page) or `tap` (host lobby). `choreography.ts` moves the canvas
-  into a fixed `.cast-spotlight` layer in `<body>` and back; any tap, key or scroll ends the scene early. On
-  the TV they play beside the QR code so it stays scannable. The TV lobby's **Play intro** button plays
-  `intro.mp4` (`phone.mp4` in portrait). `FamilyShow.tsx`/`stage.ts` are the package's standalone preview stage;
-  no route mounts them.
-  A visible cast never stops drawing: when its scene ends it idles, and after `pack` the people who left stay
-  gone while the rest idle. `pacing.ts` picks which refreshes to draw (60 a second in scenes, 30 idle).
-- **Two families on stage** (`companies` in `program.ts`): a `rotate` company with no `cast` shows one family at a
-  time (`TURN` says how long) and switches between scenes; someone joining brings their own family on. Results and
-  champion casts pass `cast={resultsCast(players)}`: every family with a player, so whoever scored is on stage. A gag
-  in `acts` has one list of players per family that can play it. `formation` places any number of people (tests pin
-  the ten Wilders to their old places). `CharacterIntro` and its videos are the Wilders only.
+- **Players** are just a typed name, unique per room ignoring case (`players.name_key`). `Avatar.tsx` draws the
+  initial in a color picked from the name, so it matches on every screen. This is the non-Christmas copy of
+  `wilder-christmas-trivia-26`: don't bring back the family characters, portraits or Christmas content
+  (`seed.test.ts` checks the questions). The two games are separate sites with separate databases.
 - **Staged reveal beats**: `REVEAL_BEATS` in `src/lib/reveal-show.ts` times what happens inside a card (picked by,
   then the BLUFF! stamp or the truth card's flip, then who wrote or spotted it). `RevealShow.tsx` passes them to
   the `.beat` classes in `src/styles.css` through `beatAt`; the resting styles are the last frame, so reduced
   motion shows the finished card. A picked bluff and the truth must look identical until that moment, and
   `revealStepLabel` must not say which is which. Phones show the player's own result (`verdictFor`) once
   `truthIsOut`, about a second after the TV's card turns over, and the full board when the TV's board is up.
-- **Champion screen**: `show/finale.ts` times it. The podium rises last place first, then the name, the cast,
-  the confetti and the final leaderboard all wait for `championNamedAt`. It also places the cast; last place leaves.
+- **Champion screen**: `src/lib/finale.ts` times it. The podium rises last place first, then the name, the
+  confetti and the final leaderboard all wait for `championNamedAt`.
 - **TV leaderboard** (`animate`): old scores hold, points count up, then rows slide. It must ignore polls that
   change no scores, and just update when someone joins, leaves or a new game resets the scores.
-- **Gags** whose joke is in the timing (snowballs, glass wall, freeze) keep it in `show/gags.ts`; `choreography.ts`
-  only draws it. The intro video stops on its camera flash (`PHOTO_AT` in `CharacterIntro.tsx`, same moment in both
-  videos) and becomes a snapshot that lands on the lobby. Re-rendered videos need that time checked.
 - **Typed but not sent** (`lib/late-answer.ts`): when answers close, the phone sends the draft with `late: true`. The
   server takes it until the ballot is locked, and never over an answer the player sent. `useRoomPoll` drops replies
   that arrive out of order; after sending something, `await refresh()` before clearing the busy state.
-- Categories are fixed (`CATEGORIES`, 7 of them). In Random mode round N uses category `(N-1) % 7`,
-  falling back to any unused question. The last round (`totalRounds`) is double points.
+- Categories are fixed (`CATEGORIES`, 7 of them; Mystery Movie Posters has no questions yet). In Random mode
+  round N uses category `(N-1) % 7`, falling back to any unused question. A bank with fewer questions than
+  rounds ends the game early; the host lobby warns about it. The last round (`totalRounds`) is double points.
 - **Question plan** (`rooms.question_plan`, type `QuestionPlan`): `random`, `selected` (ordered `queue`,
   max 30, sets `totalRounds`) or `choice` (host sets `next` before each round). `plan` writes carry
   `revision` and are rejected on a mismatch; mode and order can only change in the lobby.
-- **Mystery Movie Posters**: the clue/original images, alternate `titles` and `matchesMovie` live in
+- **Mystery Movie Posters** (empty for now, the code is ready): the clue/original images, alternate `titles` and `matchesMovie` live in
   `POSTERS` in `src/server/seed.ts`, matched to a round by its prompt. Before `reveal`, public state shows
   the prompt as "Mystery Movie" plus the clue image only. Players submit `{ title, text }`, stored as
   `"title — storyline"`. Bank edits in this category must keep an existing poster's prompt and answer.
